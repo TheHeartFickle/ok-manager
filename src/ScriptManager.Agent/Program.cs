@@ -144,6 +144,11 @@ internal static class Program
 
         try
         {
+            // Keep the Child Session desktop awake while a script is running so idle display/screensaver
+            // lock does not switch away from the interactive desktop and cause Access Denied (5) on
+            // SetForegroundWindow, GetCursorPos, or SendInput.
+            using var keepAwake = new KeepAwakeHold($"child:{scriptId}", keepDisplayOn: true);
+
             var psi = new ProcessStartInfo
             {
                 FileName = executable,
