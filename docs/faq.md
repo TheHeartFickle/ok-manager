@@ -2,7 +2,7 @@
 
 ## GitHub 下载很慢怎么办？
 
-可以改用 [Mirror酱](https://mirrorchyan.com/) 高速下载。它需要 CDK，同一个 CDK 适用于所有支持 Mirror酱 的项目，在「设置」中填写即可，仅保存在本机。不使用 Mirror酱 时不需要 CDK。
+可以改用 [Mirror酱](https://mirrorchyan.com/zh/projects?rid=ok-manager&source=ok-manager_docs) 高速下载。它需要 CDK，同一个 CDK 适用于所有支持 Mirror酱 的项目，在「设置」中填写即可，仅保存在本机。不使用 Mirror酱 时不需要 CDK。
 
 ## 怎么更新？
 

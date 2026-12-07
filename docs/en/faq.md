@@ -2,7 +2,7 @@
 
 ## GitHub downloads are slow. What can I do?
 
-Use [MirrorChyan](https://mirrorchyan.com/). It needs a CDK, and one CDK works for every project that supports MirrorChyan. Enter it in "Settings"; it is stored only on your PC. You do not need a CDK otherwise.
+Use [MirrorChyan](https://mirrorchyan.com/en/projects?rid=ok-manager&source=ok-manager_docs). It needs a CDK, and one CDK works for every project that supports MirrorChyan. Enter it in "Settings"; it is stored only on your PC. You do not need a CDK otherwise.
 
 ## How do I update?
 

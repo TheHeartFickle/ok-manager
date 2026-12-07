@@ -8,7 +8,7 @@
 
 [**下载最新版**](https://github.com/ok-oldking/ok-manager/releases/latest) · [更新日志](CHANGELOG.zh-CN.md) · [反馈问题](https://github.com/ok-oldking/ok-manager/issues) · [官网文档](https://ok-script.com/ok-manager/)
 
-国内下载：[Mirror酱](https://mirrorchyan.com/zh/projects?rid=ok-manager) · [百度网盘（提取码 mucg）](https://pan.baidu.com/s/1nDKEHGrMV62t7jf726YsWA?pwd=mucg) · [夸克网盘](https://pan.quark.cn/s/d8b1a14b8896)
+国内下载：[Mirror酱](https://mirrorchyan.com/zh/projects?rid=ok-manager&source=ok-manager_readme) · [百度网盘（提取码 mucg）](https://pan.baidu.com/s/1nDKEHGrMV62t7jf726YsWA?pwd=mucg) · [夸克网盘](https://pan.quark.cn/s/d8b1a14b8896)
 
 [加入社区](https://ok-script.com/community/?project=ok-manager)
 
@@ -50,7 +50,7 @@
 2. 运行安装包，按提示完成安装。
 3. 启动软件。每次启动时 Windows 会询问是否允许以管理员身份运行，请选择「是」。
 
-也可以从 [Mirror酱](https://mirrorchyan.com/zh/projects?rid=ok-manager) 下载，或使用 v0.1.18 安装包的 [百度网盘（提取码 mucg）](https://pan.baidu.com/s/1nDKEHGrMV62t7jf726YsWA?pwd=mucg)和 [夸克网盘](https://pan.quark.cn/s/d8b1a14b8896)。
+也可以从 [Mirror酱](https://mirrorchyan.com/zh/projects?rid=ok-manager&source=ok-manager_readme) 下载，或使用 v0.1.18 安装包的 [百度网盘（提取码 mucg）](https://pan.baidu.com/s/1nDKEHGrMV62t7jf726YsWA?pwd=mucg)和 [夸克网盘](https://pan.quark.cn/s/d8b1a14b8896)。
 
 > 不想安装？下载以 `-full.7z` 结尾的文件，解压到一个普通文件夹（不要放在 Program Files 里）即可使用。`-update.7z` 和 `-files.json` 供软件自动更新使用，不需要手动下载。
 
@@ -74,7 +74,7 @@
 
 ### GitHub 下载很慢怎么办？
 
-可以改用 [Mirror酱](https://mirrorchyan.com/) 高速下载。它需要 CDK，同一个 CDK 适用于所有支持 Mirror酱 的项目，在「设置」中填写即可，仅保存在本机。不使用 Mirror酱 时不需要 CDK。
+可以改用 [Mirror酱](https://mirrorchyan.com/zh/projects?rid=ok-manager&source=ok-manager_readme) 高速下载。它需要 CDK，同一个 CDK 适用于所有支持 Mirror酱 的项目，在「设置」中填写即可，仅保存在本机。不使用 Mirror酱 时不需要 CDK。
 
 ### 怎么更新？
 
