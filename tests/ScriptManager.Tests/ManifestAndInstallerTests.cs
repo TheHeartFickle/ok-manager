@@ -31,7 +31,7 @@ public sealed class ManifestAndInstallerTests : IDisposable
         var result = service.LoadAll();
 
         Assert.Empty(result.Errors);
-        Assert.Contains(result.Manifests, m => m.Id == "maa" && !m.SupportsChildSession && m.DefaultSessionMode == ExecutionSessionMode.MainDesktop);
+        Assert.Contains(result.Manifests, m => m.Id == "maa" && m.SupportsChildSession && m.SupportsEmulator && !m.DesktopTargetEnabledByDefault);
         Assert.Contains(result.Manifests, m => m.Id == "okww" && m.Source.Type == DownloadSourceType.MirrorChyan && m.Source.ResourceId == "okww" && m.SupportsChildSession && m.DefaultSessionMode == ExecutionSessionMode.ChildSession);
     }
 

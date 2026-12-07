@@ -186,6 +186,16 @@ public sealed class ManifestService
         return copy;
     }
 
+    /// <summary>A deep copy of a manifest, for changing it for a single run.</summary>
+    public static ScriptManifest Clone(ScriptManifest manifest)
+    {
+        var copy = JsonSerializer.Deserialize<ScriptManifest>(
+            JsonSerializer.Serialize(manifest, JsonOptions), JsonOptions)!;
+        copy.ManifestPath = manifest.ManifestPath;
+        copy.CompletionLogPattern = manifest.CompletionLogPattern;
+        return copy;
+    }
+
     /// <summary>
     /// The manifest the queue runs when no ok-script task is chosen: <paramref name="manifest"/> with its
     /// <see cref="ScriptManifest.QueueExecutable"/> / <see cref="ScriptManifest.QueueArguments"/> applied,
@@ -198,9 +208,7 @@ public sealed class ManifestService
             string.IsNullOrWhiteSpace(manifest.QueueCompletionPattern))
             return manifest;
 
-        var copy = JsonSerializer.Deserialize<ScriptManifest>(
-            JsonSerializer.Serialize(manifest, JsonOptions), JsonOptions)!;
-        copy.ManifestPath = manifest.ManifestPath;
+        var copy = Clone(manifest);
         if (!string.IsNullOrWhiteSpace(manifest.QueueCompletionPattern))
             copy.CompletionLogPattern = manifest.QueueCompletionPattern;
         if (!string.IsNullOrWhiteSpace(manifest.QueueExecutable))

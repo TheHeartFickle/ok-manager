@@ -21,7 +21,7 @@ A child session is a separate desktop on the same PC, so scripts can run there w
 3. Once it passes, click "Connect".
 4. Click "Show Preview" to see what is happening inside.
 
-MAA uses an emulator. Every other project can run in a child session.
+Every project except M9A, NIKKEAutoScript, ALAS, AALC and BAAH can run in a child session. MAA can use the child session when it runs the Arknights PC client (OK-Manager finds Arknights.exe installed by the Hypergryph Launcher and fills it into MAA's startup settings so MAA opens the game; if it is not found, select it in MAA).
 
 ## Android emulators
 

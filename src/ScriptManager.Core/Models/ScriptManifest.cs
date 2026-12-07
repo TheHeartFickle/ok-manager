@@ -269,6 +269,12 @@ public sealed class ScriptManifest
 
     public bool SupportsChildSession { get; set; }
 
+    /// <summary>
+    /// For projects that support both desktop and emulator targets: whether the desktop target is selected
+    /// before the user picks targets. False for projects mainly run against emulators (MAA).
+    /// </summary>
+    public bool DesktopTargetEnabledByDefault { get; set; } = true;
+
     /// <summary>Whether the app supports running against Android emulator instances.</summary>
     public bool SupportsEmulator { get; set; }
 

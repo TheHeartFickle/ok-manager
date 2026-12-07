@@ -120,7 +120,7 @@ public partial class ScriptItemViewModel : ViewModelBase
             ? _childSessionOption
             : _mainDesktopOption;
 
-        _desktopTargetEnabled = manifest.SupportsDesktop && (state?.DesktopTargetEnabled ?? true);
+        _desktopTargetEnabled = manifest.SupportsDesktop && (state?.DesktopTargetEnabled ?? manifest.DesktopTargetEnabledByDefault);
         _savedEmulatorInstanceKeys = state?.SelectedEmulatorInstanceKeys?
             .Where(k => !string.IsNullOrWhiteSpace(k))
             .Distinct(StringComparer.OrdinalIgnoreCase)

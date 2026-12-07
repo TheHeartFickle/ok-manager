@@ -42,7 +42,7 @@ public sealed class InstalledScriptState
 
     /// <summary>
     /// For hybrid projects supporting both PC desktop and emulator targets, whether the desktop
-    /// target is selected. Null uses the manifest default (enabled when SupportsDesktop is true).
+    /// target is selected. Null uses the manifest default (<see cref="ScriptManifest.DesktopTargetEnabledByDefault"/>).
     /// </summary>
     public bool? DesktopTargetEnabled { get; set; }
 

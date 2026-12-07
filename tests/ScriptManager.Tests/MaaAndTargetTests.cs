@@ -60,9 +60,11 @@ public sealed class MaaAndTargetTests : IDisposable
         Assert.Empty(result.Errors);
         var maa = Assert.Single(result.Manifests, m => m.Id == "maa");
         Assert.Equal(ScriptAppAdapter.Maa, maa.AppAdapter);
-        Assert.False(maa.SupportsDesktop);
-        Assert.False(maa.SupportsChildSession);
+        Assert.True(maa.SupportsDesktop);
+        Assert.True(maa.SupportsChildSession);
         Assert.True(maa.SupportsEmulator);
+        // Existing emulator queues must not gain a PC client run.
+        Assert.False(maa.DesktopTargetEnabledByDefault);
 
         var sources = maa.GetDownloadSources();
         Assert.Contains(sources, s => s.Type == DownloadSourceType.MirrorChyan && s.ResourceId == "MAA");
@@ -187,6 +189,154 @@ public sealed class MaaAndTargetTests : IDisposable
         Assert.False(restoredNewGui["StartUpSettings"]!["RunDirectly"]!.GetValue<bool>());
         Assert.True(restoredNewGui["StartUpSettings"]!["StartEmulator"]!.GetValue<bool>());
         Assert.Equal(0, restoredNewGui["PostActions"]!.GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData(ExecutionSessionMode.ChildSession)]
+    [InlineData(ExecutionSessionMode.MainDesktop)]
+    public async Task MaaRunAdapter_DesktopTargetSwitchesToPcClientAndRunsElevated(ExecutionSessionMode mode)
+    {
+        var installDir = Path.Combine(_tempDir, $"maa-pc-{mode}");
+        var configDir = Path.Combine(installDir, "config");
+        Directory.CreateDirectory(configDir);
+        var clientPath = Path.Combine(_tempDir, "Arknights.exe");
+        await File.WriteAllTextAsync(clientPath, "");
+
+        var guiNewJsonPath = Path.Combine(configDir, "gui.new.json");
+        var original = JsonNode.Parse($$"""
+        {
+          "Current": "Default",
+          "Configurations": {
+            "Default": {
+              "Gui": {
+                "ConnectSettings": { "Config": 2, "Address": "127.0.0.1:16384" },
+                "StartUpSettings": { "RunDirectly": false, "StartEmulator": true, "StartPcClient": false, "PcClientPath": {{System.Text.Json.JsonSerializer.Serialize(clientPath)}} },
+                "PostActions": 0
+              }
+            }
+          }
+        }
+        """)!.ToJsonString();
+        await File.WriteAllTextAsync(guiNewJsonPath, original);
+
+        var manifest = new ScriptManifest
+        {
+            Id = "maa",
+            Name = "MAA",
+            Executable = "MAA.exe",
+            AppAdapter = ScriptAppAdapter.Maa,
+            SupportsDesktop = true,
+            SupportsChildSession = true,
+            SupportsEmulator = true
+        };
+
+        var adapter = new MaaRunAdapter(() => null);
+        using (var prepared = await adapter.PrepareAsync(
+            manifest, installDir, ExecutionTarget.Desktop(mode), null, isQueueRun: true))
+        {
+            var gui = JsonNode.Parse(await File.ReadAllTextAsync(guiNewJsonPath))!["Configurations"]!["Default"]!["Gui"]!;
+            Assert.Equal(8, gui["ConnectSettings"]!["Config"]!.GetValue<int>());
+            Assert.Equal("127.0.0.1:16384", gui["ConnectSettings"]!["Address"]!.GetValue<string>());
+            Assert.True(gui["StartUpSettings"]!["RunDirectly"]!.GetValue<bool>());
+            Assert.False(gui["StartUpSettings"]!["StartEmulator"]!.GetValue<bool>());
+            Assert.True(gui["StartUpSettings"]!["StartPcClient"]!.GetValue<bool>());
+            Assert.Equal(8, gui["PostActions"]!.GetValue<int>());
+
+            Assert.True(prepared.Manifest.RequiresAdmin);
+            Assert.Equal("Arknights.exe", prepared.Manifest.GameWindow!.Process);
+            Assert.False(manifest.RequiresAdmin);
+            Assert.Null(manifest.GameWindow);
+        }
+
+        var restored = JsonNode.Parse(await File.ReadAllTextAsync(guiNewJsonPath))!["Configurations"]!["Default"]!["Gui"]!;
+        Assert.Equal(2, restored["ConnectSettings"]!["Config"]!.GetValue<int>());
+        Assert.False(restored["StartUpSettings"]!["RunDirectly"]!.GetValue<bool>());
+        Assert.True(restored["StartUpSettings"]!["StartEmulator"]!.GetValue<bool>());
+        Assert.False(restored["StartUpSettings"]!["StartPcClient"]!.GetValue<bool>());
+        Assert.Equal(0, restored["PostActions"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task MaaRunAdapter_FillsMissingPcClientPathAndKeepsIt()
+    {
+        var installDir = Path.Combine(_tempDir, "maa-pc-detect");
+        var configDir = Path.Combine(installDir, "config");
+        Directory.CreateDirectory(configDir);
+        var gameDir = Path.Combine(_tempDir, "Hypergryph Launcher", "games", "Arknights");
+        Directory.CreateDirectory(gameDir);
+        var clientPath = Path.Combine(gameDir, "Arknights.exe");
+        await File.WriteAllTextAsync(clientPath, "");
+
+        var guiNewJsonPath = Path.Combine(configDir, "gui.new.json");
+        await File.WriteAllTextAsync(guiNewJsonPath, """
+        { "Current": "Default", "Configurations": { "Default": { "Gui": { "StartUpSettings": { "PcClientPath": "D:/gone/Arknights.exe", "StartPcClient": false } } } } }
+        """);
+
+        var manifest = new ScriptManifest
+        {
+            Id = "maa",
+            Name = "MAA",
+            Executable = "MAA.exe",
+            AppAdapter = ScriptAppAdapter.Maa,
+            SupportsDesktop = true,
+            SupportsChildSession = true,
+            SupportsEmulator = true
+        };
+
+        var adapter = new MaaRunAdapter(() => clientPath);
+        using (await adapter.PrepareAsync(
+            manifest, installDir, ExecutionTarget.Desktop(ExecutionSessionMode.ChildSession), null, isQueueRun: true))
+        {
+            var startUp = JsonNode.Parse(await File.ReadAllTextAsync(guiNewJsonPath))!["Configurations"]!["Default"]!["Gui"]!["StartUpSettings"]!;
+            Assert.Equal(clientPath, startUp["PcClientPath"]!.GetValue<string>());
+            Assert.True(startUp["StartPcClient"]!.GetValue<bool>());
+        }
+
+        // The found path stays, like one chosen in MAA; the run-only switch is restored.
+        var restored = JsonNode.Parse(await File.ReadAllTextAsync(guiNewJsonPath))!["Configurations"]!["Default"]!["Gui"]!["StartUpSettings"]!;
+        Assert.Equal(clientPath, restored["PcClientPath"]!.GetValue<string>());
+        Assert.False(restored["StartPcClient"]!.GetValue<bool>());
+
+        // The launcher folder (registry InstallLocation) and an uninstaller value both lead to the client.
+        var launcherDir = Path.Combine(_tempDir, "Hypergryph Launcher");
+        Assert.Equal(clientPath, ArknightsPcClientLocator.FromCandidates([Path.Combine(_tempDir, "nothing"), launcherDir]));
+        Assert.Equal(launcherDir, ArknightsPcClientLocator.DirectoryOfExecutable($"\"{Path.Combine(launcherDir, "uninst.exe")}\",0"));
+    }
+
+    [Fact]
+    public async Task MaaRunAdapter_EmulatorTargetLeavesPcMode()
+    {
+        var installDir = Path.Combine(_tempDir, "maa-emu-from-pc");
+        var configDir = Path.Combine(installDir, "config");
+        Directory.CreateDirectory(configDir);
+        var guiNewJsonPath = Path.Combine(configDir, "gui.new.json");
+        await File.WriteAllTextAsync(guiNewJsonPath, """
+        { "Current": "Default", "Configurations": { "Default": { "Gui": { "ConnectSettings": { "Config": 8 } } } } }
+        """);
+
+        var manifest = new ScriptManifest
+        {
+            Id = "maa",
+            Name = "MAA",
+            Executable = "MAA.exe",
+            AppAdapter = ScriptAppAdapter.Maa,
+            SupportsEmulator = true
+        };
+        var emu = new EmulatorInstanceInfo(
+            "mumu:test", EmulatorType.MuMu, "MuMu模拟器", @"C:\MuMu\shell\MuMuManager.exe",
+            "0", "明日方舟", EmulatorInstanceStatus.Online, "127.0.0.1:16384");
+
+        var adapter = new MaaRunAdapter();
+        using (var prepared = await adapter.PrepareAsync(
+            manifest, installDir, ExecutionTarget.Emulator(emu), null, isQueueRun: true))
+        {
+            var gui = JsonNode.Parse(await File.ReadAllTextAsync(guiNewJsonPath))!["Configurations"]!["Default"]!["Gui"]!;
+            Assert.Equal(0, gui["ConnectSettings"]!["Config"]!.GetValue<int>());
+            Assert.False(prepared.Manifest.RequiresAdmin);
+        }
+
+        var restored = JsonNode.Parse(await File.ReadAllTextAsync(guiNewJsonPath))!["Configurations"]!["Default"]!["Gui"]!;
+        Assert.Equal(8, restored["ConnectSettings"]!["Config"]!.GetValue<int>());
     }
 
     [Fact]

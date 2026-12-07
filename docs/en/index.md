@@ -9,7 +9,7 @@ Keep your daily game scripts in one place: install with one click, update automa
 - **One place for every script**: choose a game in the app to install, update, and start its script.
 - **Dailies in one click**: put several games in the queue and click "Start Queue". Projects already completed today are skipped.
 - **Keeps your desktop free**: supported projects can run in a Windows child session, a separate desktop on the same PC, while you keep working.
-- **Android emulators**: MuMu Player and LDPlayer are detected automatically, and MAA can run on several emulator instances in turn.
+- **Android emulators**: MuMu Player and LDPlayer are detected automatically, and MAA can run on several emulator instances in turn, or on the Arknights PC client.
 - **Run reports**: each run can produce a report with screenshots that marks frozen screens, stalled logs, and errors.
 
 ## Supported games
@@ -36,7 +36,7 @@ Keep your daily game scripts in one place: install with one click, update automa
 | Star Resonance | [OK-Star-Resonance](https://github.com/Sanheiii/ok-star-resonance) |
 | Onmyoji | [OK-Onmyoji](https://github.com/YunLiuZ/ok-Onmyoji) |
 
-Every project except MAA, M9A, NIKKEAutoScript, ALAS, AALC and BAAH can run in a child session.
+Every project except M9A, NIKKEAutoScript, ALAS, AALC and BAAH can run in a child session.
 
 ## Next steps
 

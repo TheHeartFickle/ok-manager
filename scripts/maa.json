@@ -1,14 +1,14 @@
 {
   "id": "maa",
   "name": "MAA（明日方舟助手）",
-  "description": "明日方舟自动化助手。点击启动打开图形界面配置任务，队列中自动启动所选模拟器实例并按顺序无人值守运行，完成后自动退出。",
+  "description": "明日方舟自动化助手。点击启动打开图形界面配置任务，队列中按顺序无人值守运行所选模拟器实例或明日方舟 PC 端（支持 Windows 子会话隔离），完成后自动退出。",
   "nameI18n": {
     "en": "MAA (Arknights Assistant)",
     "zh-Hant": "MAA（明日方舟助手）"
   },
   "descriptionI18n": {
-    "en": "Arknights automation assistant. Start opens the GUI to configure tasks; queue launches selected emulator instances in order, runs unattended, and exits on completion.",
-    "zh-Hant": "明日方舟自動化助手。點擊啟動開啟圖形介面設定任務，佇列中自動啟動所選模擬器執行個體並依序無人值守執行，完成後自動退出。"
+    "en": "Arknights automation assistant. Start opens the GUI to configure tasks; queue runs the selected emulator instances or the Arknights PC client (with Windows Child Session isolation) unattended, in order, and exits on completion.",
+    "zh-Hant": "明日方舟自動化助手。點擊啟動開啟圖形介面設定任務，佇列中依序無人值守執行所選模擬器執行個體或明日方舟 PC 端（支援 Windows 子工作階段隔離），完成後自動退出。"
   },
   "category": "游戏自动化",
   "icon": "icons/maa.png",
@@ -43,8 +43,9 @@
   "workingDirectory": "",
   "appAdapter": "Maa",
   "requiresAdmin": false,
-  "supportsDesktop": false,
-  "supportsChildSession": false,
+  "supportsDesktop": true,
+  "supportsChildSession": true,
   "supportsEmulator": true,
-  "defaultSessionMode": "MainDesktop"
+  "desktopTargetEnabledByDefault": false,
+  "defaultSessionMode": "ChildSession"
 }

@@ -169,9 +169,13 @@ internal sealed class JsonKeyPatchSession : IDisposable
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
 
-        File.WriteAllText(filePath, root.ToJsonString(WriteOptions), Utf8NoBom);
+        WriteJson(filePath, root);
         return session;
     }
+
+    /// <summary>Writes <paramref name="root"/> in the same format the patch sessions use.</summary>
+    internal static void WriteJson(string filePath, JsonNode root)
+        => File.WriteAllText(filePath, root.ToJsonString(WriteOptions), Utf8NoBom);
 
     private void SetKey(JsonObject root, string[] path, JsonNode? newValue)
     {
