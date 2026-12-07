@@ -2,6 +2,12 @@
 
 每个版本对应一个 `## vX.Y.Z (YYYY-MM-DD)` 小节。发布流程会把对应版本的小节写入 GitHub Release 说明，OK-Manager 内也会将其作为更新说明显示。
 
+## v0.1.27 (2026-12-08)
+- 修复游戏与启动器之间的父子进程链断开或游戏进程脱离 JobObject 时，队列一直等待启动器及其子进程（如异环 `NTEGame.exe` / `NTEBrowser.exe` / `NTEWebBooster.exe`）的问题（#16）。
+- 在子会话中运行 `ok-script` 类项目（如 `ok-nte` / `ok-ww`）队列任务时不再附加 `--headless`，避免无游戏窗口时在 `LauncherTask` 启动前卡死（#21）。
+- 子会话代理通过计划任务 XML 创建失败时，新增不依赖 XML 的 `schtasks` 命令行重试，以及临时一次性 LocalSystem 系统服务备选启动机制（#19）。
+- 为 AALC（边狱公司小助手）开启子会话支持并新增 Steam 自动切换/恢复机制：启动前检查是否正在运行其他 Steam 游戏并优雅退出主桌面 Steam（`steam.exe -shutdown`，绝不强杀），结束后关闭子会话 Steam 并按原状态静默恢复主桌面 Steam（`steam.exe -silent`）（#13）。
+
 ## v0.1.26 (2026-12-07)
 - 新增自定义脚本支持：可将本地 `.exe`、`.bat`、`.cmd`、`.ps1` 或 `.py` 脚本添加为项目并加入队列执行。
 - 修复 PyAppify 首次增量更新时因已存在残留或不完整的 `repo` 目录/文件导致更新失败的问题。

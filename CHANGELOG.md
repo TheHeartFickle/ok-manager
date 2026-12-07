@@ -3,6 +3,12 @@
 Each release has a `## vX.Y.Z (YYYY-MM-DD)` section. The release workflow copies the section of the
 tagged version into the GitHub release notes, and OK-Manager shows it as the update notes.
 
+## v0.1.27 (2026-12-08)
+- Fixed queues hanging on game launchers (such as OK-NTE's `NTEGame.exe` and its web helpers) when the parent-child process chain breaks or the game runs outside the JobObject (#16).
+- Omitted `--headless` for `ok-script` queue runs inside the Child Session so `ok-nte` / `ok-ww` do not freeze before `LauncherTask` starts when no game window exists yet (#21).
+- Added a CLI `schtasks` retry and a temporary one-shot LocalSystem Windows Service fallback when launching `ChildAgent` fails with Task Scheduler XML errors (#19).
+- Enabled Child Session support for AALC with automatic Steam handoff: checks for active Steam games, gracefully shuts down main-desktop Steam (`steam.exe -shutdown`) without force-killing, closes child-session Steam after the run, and silently restores main-desktop Steam (`steam.exe -silent`) if it was previously running (#13).
+
 ## v0.1.26 (2026-12-07)
 - Added custom scripts: add your own `.exe`, `.bat`, `.cmd`, `.ps1`, or `.py` script as a project and run it in the queue.
 - Fixed PyAppify incremental updates failing when an incomplete `repo` directory or stray file already exists.
