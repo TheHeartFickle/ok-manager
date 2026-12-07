@@ -1,0 +1,72 @@
+name: 问题反馈 / Bug report
+description: 报告 OK-Manager 的错误，并附上导出的日志。Report a problem with OK-Manager and attach the exported logs.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **请先导出日志 / Export your logs first**
+
+        1. 在 OK-Manager 中打开 **实时日志**，点击 **导出日志**。
+           In OK-Manager, open **Live Logs** and click **Export Logs**.
+        2. 程序会在「下载」文件夹生成 `ok-manager-logs-日期-时间.7z` 并自动选中它。
+           A file named `ok-manager-logs-<date>-<time>.7z` is saved to your Downloads folder and selected in Explorer.
+        3. 把这个文件拖进下面的「日志」框。如果 GitHub 不接受 `.7z`，请先压缩成 `.zip` 再上传。
+           Drag that file into the **Logs** box below. If GitHub refuses the `.7z`, compress it into a `.zip` first.
+
+        没有日志的问题通常无法排查，可能会被关闭。
+        Issues without logs usually cannot be investigated and may be closed.
+
+  - type: input
+    id: version
+    attributes:
+      label: OK-Manager 版本 / Version
+      description: 在「设置」页「当前版本」处可以看到。Shown as Current Version on the Settings page.
+      placeholder: v0.1.23
+    validations:
+      required: true
+
+  - type: input
+    id: project
+    attributes:
+      label: 相关项目 / Project
+      description: 出问题的脚本或项目（如 MAA、BetterGI）；与具体项目无关可留空。The script involved (e.g. MAA, BetterGI); leave empty if none.
+      placeholder: MAA
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述 / What happened
+      description: 发生了什么，你原本期望发生什么。What happened, and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / Logs
+      description: 把导出的 `ok-manager-logs-*.7z`（或压缩后的 `.zip`）拖到这里。Drag the exported `ok-manager-logs-*.7z` (or the `.zip`) here.
+      placeholder: 拖入日志文件 / Drop the log file here
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 截图 / Screenshots
+      description: "可选，错误弹窗或界面截图。Optional: screenshots of the error or the screen."
+
+  - type: input
+    id: os
+    attributes:
+      label: 系统 / Windows version
+      placeholder: Windows 11 24H2
