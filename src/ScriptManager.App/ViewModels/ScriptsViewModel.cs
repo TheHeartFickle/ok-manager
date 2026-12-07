@@ -277,6 +277,9 @@ public partial class ScriptsViewModel : ViewModelBase
         return added;
     }
 
+    /// <summary>Fired when the user changes a project's queue toggle or task choice.</summary>
+    public event Action<ScriptItemViewModel>? QueueItemSelectionChanged;
+
     /// <summary>Projects whose queue dropdown is set to run, in card order.</summary>
     public IReadOnlyList<ScriptItemViewModel> QueuedScripts => Scripts.Where(s => s.IsInQueue).ToList();
 
@@ -309,7 +312,11 @@ public partial class ScriptsViewModel : ViewModelBase
                     break;
                 case nameof(ScriptItemViewModel.SelectedQueueTaskOption):
                     UpdateQueueCount();
-                    if (!item.IsRefreshingQueueOptions) await SaveScriptStateAsync(item);
+                    if (!item.IsRefreshingQueueOptions)
+                    {
+                        QueueItemSelectionChanged?.Invoke(item);
+                        await SaveScriptStateAsync(item);
+                    }
                     break;
                 case nameof(ScriptItemViewModel.IsQueueCompleted):
                     UpdateQueueCount();

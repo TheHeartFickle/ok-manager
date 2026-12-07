@@ -45,6 +45,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private readonly DateTimeOffset _appStartedAt = DateTimeOffset.Now;
 
     private CancellationTokenSource? _queueCts;
+    private HashSet<string>? _activeQueueVisitedIds;
     private DispatcherTimer? _dayRolloverTimer;
     private DispatcherTimer? _autoRunTimer;
     private DateOnly _lastLogicalDate;
@@ -380,6 +381,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             LogsVm.EnsureScriptFilter(script.Id);
             StatusBarText = Loc.Format("Main_ProjectAdded", script.Name);
         };
+        ScriptsVm.QueueItemSelectionChanged += OnQueueItemSelectionChanged;
 
         SettingsVm.IsWorkInProgress = () =>
             QueueVm.IsQueueRunning || ScriptsVm.Scripts.Any(s => s.IsBusy || s.IsRunning);
@@ -735,7 +737,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         if (QueueVm.IsQueueRunning) return;
         PowerCountdownVm.CancelIfActive();
 
-        // Snapshot: projects whose queue dropdown is set to run and have not completed yet, in card order,
+        // Initial check: projects whose queue toggle is on and have not completed yet, in card order,
         // grouping child-session projects together once a child session is active so it is started at most once.
         var allQueued = ScriptsVm.QueuedScripts;
         if (allQueued.Count == 0) return;
@@ -748,19 +750,22 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        var childSessionAlreadyActive = _childController.IsAgentConnected
-            || _childController.ConnectionState == ChildSessionConnectionState.Connected;
-        var queued = QueueExecutionOrder.Order(
-            rawQueued,
-            s => s.CanStart && HasChildSessionTarget(s),
-            childSessionAlreadyActive);
-
-        if (!queued.SequenceEqual(rawQueued))
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var initialQueued = GetRemainingQueuedScripts(visited, usedChildSession: false);
+        if (initialQueued.Count == 0)
         {
-            var orderText = string.Join(" → ", queued.Select(s => s.Name));
+            QueueVm.QueueStatusText = Loc.Get("Main_QueueAllAlreadyDone");
+            StatusBarText = QueueVm.QueueStatusText;
+            return;
+        }
+
+        if (!initialQueued.SequenceEqual(rawQueued))
+        {
+            var orderText = string.Join(" → ", initialQueued.Select(s => s.Name));
             _logHub.LogInfo("system", $"已优先合并子会话项目以复用同一子会话，执行顺序：{orderText}", "队列");
         }
 
+        _activeQueueVisitedIds = visited;
         QueueVm.IsQueueRunning = true;
         if (AppState.Scheduling.KeepAwakeWhileRunning)
             _queueKeepAwake ??= new KeepAwakeHold("queue");
@@ -776,7 +781,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (!script.IsQueueCompleted)
                 script.QueueStatus = null;
         }
-        foreach (var script in queued)
+        foreach (var script in initialQueued)
         {
             script.QueueStatus = QueueItemStatus.Pending;
             if (script.RunState == ScriptRunState.Error)
@@ -785,28 +790,44 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
         try
         {
-            QueueVm.QueueStatusText = Loc.Format("Main_QueueRunningCount", queued.Count);
+            QueueVm.QueueStatusText = Loc.Format("Main_QueueRunningCount", initialQueued.Count);
 
-            for (var i = 0; i < queued.Count; i++)
+            while (true)
             {
-                var script = queued[i];
+                var remaining = GetRemainingQueuedScripts(visited, usedChildSession);
+                if (remaining.Count == 0)
+                    break;
+
                 if (ct.IsCancellationRequested)
                 {
-                    script.QueueStatus = QueueItemStatus.Cancelled;
-                    var now = DateTimeOffset.Now;
-                    runItems.Add(new RunHistoryItem
+                    foreach (var pending in remaining)
                     {
-                        ScriptId = script.Id,
-                        ScriptName = script.Name,
-                        TargetName = script.TargetSummaryText,
-                        TaskName = script.QueueTask?.ClassName,
-                        StartedAt = now,
-                        EndedAt = now,
-                        Status = RunHistoryItemStatus.Cancelled,
-                        ExitCode = -1
-                    });
-                    continue;
+                        visited.Add(pending.Id);
+                        pending.QueueStatus = QueueItemStatus.Cancelled;
+                        var now = DateTimeOffset.Now;
+                        runItems.Add(new RunHistoryItem
+                        {
+                            ScriptId = pending.Id,
+                            ScriptName = pending.Name,
+                            TargetName = pending.TargetSummaryText,
+                            TaskName = pending.QueueTask?.ClassName,
+                            StartedAt = now,
+                            EndedAt = now,
+                            Status = RunHistoryItemStatus.Cancelled,
+                            ExitCode = -1
+                        });
+                    }
+                    break;
                 }
+
+                foreach (var pending in remaining)
+                {
+                    if (pending.QueueStatus is null)
+                        pending.QueueStatus = QueueItemStatus.Pending;
+                }
+
+                var script = remaining[0];
+                visited.Add(script.Id);
 
                 if (!script.CanStart)
                 {
@@ -878,7 +899,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
                     var target = targets[tIndex];
                     var stepPrefix = targets.Count > 1 ? $"[{tIndex + 1}/{targets.Count}] " : string.Empty;
-                    var nextEmulatorKey = ResolveNextEmulatorKey(queued, i, targets, tIndex);
+                    var capturedTargetIndex = tIndex;
                     var targetStartedAt = DateTimeOffset.Now;
 
                     ScriptRunResult result;
@@ -918,7 +939,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     else
                     {
                         result = await RunEmulatorTargetAsync(
-                            script, runManifest, target.EmulatorInstance!, arguments, stepPrefix, taskText, nextEmulatorKey, ct);
+                            script,
+                            runManifest,
+                            target.EmulatorInstance!,
+                            arguments,
+                            stepPrefix,
+                            taskText,
+                            () => ResolveNextEmulatorKey(GetRemainingQueuedScripts(visited, usedChildSession), targets, capturedTargetIndex),
+                            ct);
                     }
 
                     var targetEndedAt = DateTimeOffset.Now;
@@ -988,7 +1016,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 }
 
                 if (usedChildSession &&
-                    !HasRemainingChildSessionTarget(queued, i + 1) &&
+                    !HasRemainingChildSessionTarget(GetRemainingQueuedScripts(visited, usedChildSession)) &&
                     !_pipeHost.HasRunningScripts)
                 {
                     await DisconnectChildSessionAsync();
@@ -996,10 +1024,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 }
             }
 
-            // Projects not reached after a stop.
-            foreach (var script in queued.Where(s => s.QueueStatus == QueueItemStatus.Pending))
+            // Projects not reached after a stop (or left pending if disabled/completed concurrently).
+            foreach (var script in ScriptsVm.Scripts.Where(s => s.QueueStatus == QueueItemStatus.Pending))
             {
-                script.QueueStatus = QueueItemStatus.Cancelled;
+                script.QueueStatus = ct.IsCancellationRequested ? QueueItemStatus.Cancelled : null;
             }
 
             if (ct.IsCancellationRequested)
@@ -1018,6 +1046,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 await DisconnectChildSessionAsync();
             }
 
+            _activeQueueVisitedIds = null;
             QueueVm.IsQueueRunning = false;
             _queueCts?.Dispose();
             _queueCts = null;
@@ -1098,7 +1127,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         string? arguments,
         string stepPrefix,
         string taskText,
-        string? nextEmulatorKey,
+        Func<string?> resolveNextEmulatorKey,
         CancellationToken ct)
     {
         var label = $"{instance.BrandName} #{instance.Index}";
@@ -1148,7 +1177,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
             if (startedByUs &&
                 !ct.IsCancellationRequested &&
-                !string.Equals(nextEmulatorKey, instance.InstanceKey, StringComparison.OrdinalIgnoreCase))
+                !string.Equals(resolveNextEmulatorKey(), instance.InstanceKey, StringComparison.OrdinalIgnoreCase))
             {
                 try
                 {
@@ -1168,9 +1197,43 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private void OnQueueItemSelectionChanged(ScriptItemViewModel item)
+    {
+        if (!QueueVm.IsQueueRunning || _activeQueueVisitedIds is not { } visited)
+            return;
+        if (item.IsRunning || visited.Contains(item.Id))
+            return;
+
+        if (item.IsInQueue && !item.IsQueueCompleted)
+        {
+            item.QueueStatus = QueueItemStatus.Pending;
+            if (item.RunState == ScriptRunState.Error)
+                item.RunState = ScriptRunState.Idle;
+            _logHub.LogInfo("system", $"队列运行中已加入「{item.Name}」。", "队列");
+        }
+        else if (!item.IsInQueue)
+        {
+            _logHub.LogInfo("system", $"队列运行中已移出「{item.Name}」。", "队列");
+        }
+    }
+
+    private IReadOnlyList<ScriptItemViewModel> GetRemainingQueuedScripts(
+        HashSet<string> visited,
+        bool usedChildSession)
+    {
+        var childSessionActive = usedChildSession
+            || _childController.IsAgentConnected
+            || _childController.ConnectionState == ChildSessionConnectionState.Connected;
+
+        return QueueExecutionOrder.SelectRemaining(
+            ScriptsVm.Scripts,
+            s => s.IsInQueue && !s.IsQueueCompleted && !visited.Contains(s.Id),
+            s => s.CanStart && HasChildSessionTarget(s),
+            childSessionActive);
+    }
+
     private static string? ResolveNextEmulatorKey(
-        IReadOnlyList<ScriptItemViewModel> queued,
-        int scriptIndex,
+        IReadOnlyList<ScriptItemViewModel> remainingQueued,
         IReadOnlyList<ExecutionTarget> currentTargets,
         int targetIndex)
     {
@@ -1180,9 +1243,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             return next.Kind == ExecutionTargetKind.Emulator ? next.EmulatorInstance?.InstanceKey : null;
         }
 
-        if (scriptIndex + 1 < queued.Count)
+        if (remainingQueued.Count > 0)
         {
-            var nextTargets = queued[scriptIndex + 1].ResolveExecutionTargets();
+            var nextTargets = remainingQueued[0].ResolveExecutionTargets();
             if (nextTargets.Count > 0 && nextTargets[0].Kind == ExecutionTargetKind.Emulator)
                 return nextTargets[0].EmulatorInstance?.InstanceKey;
         }
@@ -1194,11 +1257,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         => script.ResolveExecutionTargets().Any(t =>
             t.Kind == ExecutionTargetKind.Desktop && t.SessionMode == ExecutionSessionMode.ChildSession);
 
-    private static bool HasRemainingChildSessionTarget(IReadOnlyList<ScriptItemViewModel> queued, int startIndex)
+    private static bool HasRemainingChildSessionTarget(IReadOnlyList<ScriptItemViewModel> remainingQueued)
     {
-        for (var i = startIndex; i < queued.Count; i++)
+        for (var i = 0; i < remainingQueued.Count; i++)
         {
-            if (queued[i].CanStart && HasChildSessionTarget(queued[i]))
+            if (remainingQueued[i].CanStart && HasChildSessionTarget(remainingQueued[i]))
             {
                 return true;
             }

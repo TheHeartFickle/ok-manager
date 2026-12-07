@@ -631,7 +631,8 @@ public partial class ScriptItemViewModel : ViewModelBase
                 _savedQueueTask = value.StateValue;
                 if (value.Task is { } task)
                     _lastSelectedTaskName = task.ClassName;
-                QueueStatus = null;
+                if (!IsRunning)
+                    QueueStatus = null;
             }
             SetProperty(ref _selectedQueueTaskOption, value);
             OnPropertyChanged(nameof(IsInQueue));

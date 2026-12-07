@@ -61,4 +61,23 @@ public static class QueueExecutionOrder
         result.AddRange(deferred);
         return result;
     }
+
+    /// <summary>
+    /// Filters <paramref name="allItems"/> to those currently eligible to run and orders them
+    /// according to <see cref="Order{T}"/>. Intended to be called before each queue step so that
+    /// disabling unexecuted tasks or adding new tasks takes effect immediately during a running queue.
+    /// </summary>
+    public static IReadOnlyList<T> SelectRemaining<T>(
+        IReadOnlyList<T> allItems,
+        Func<T, bool> isEligible,
+        Func<T, bool> requiresChildSession,
+        bool childSessionAlreadyActive = false)
+    {
+        ArgumentNullException.ThrowIfNull(allItems);
+        ArgumentNullException.ThrowIfNull(isEligible);
+        ArgumentNullException.ThrowIfNull(requiresChildSession);
+
+        var eligible = allItems.Where(isEligible).ToList();
+        return Order(eligible, requiresChildSession, childSessionAlreadyActive);
+    }
 }
