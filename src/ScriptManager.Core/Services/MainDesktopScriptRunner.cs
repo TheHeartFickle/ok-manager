@@ -154,7 +154,7 @@ public sealed class MainDesktopScriptRunner : IScriptSessionRunner, IDisposable
 
             // Watch the run from the start: a script may close the game before it exits and leave
             // the game's launcher open, which is then only known as the game from earlier snapshots.
-            var gameTracker = new GameProcessTracker(manifest.GameWindow?.Process);
+            var gameTracker = new GameProcessTracker(manifest.GameWindow?.Process, workingDir);
             using var watchCts = CancellationTokenSource.CreateLinkedTokenSource(active.Cts.Token);
             if (active.Job is { } watchedJob)
                 _ = gameTracker.Watch(watchedJob, watchCts.Token);
