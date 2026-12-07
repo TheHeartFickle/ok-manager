@@ -141,21 +141,18 @@
                                                     ToolTip.Tip="{Binding [Scripts_OpenHomepage], Source={x:Static loc:Loc.Instance}}">
                                                 <PathIcon Width="15" Height="15" Data="{StaticResource GitHubMark}" />
                                             </Button>
-                                            <Button Classes="ghost" Content="&#x22EF;" FontSize="16" Padding="10,0"
-                                                    ToolTip.Tip="{Binding [Scripts_More], Source={x:Static loc:Loc.Instance}}">
-                                                <Button.Flyout>
-                                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                        <MenuItem Header="{Binding [Scripts_RunReport], Source={x:Static loc:Loc.Instance}}"
-                                                                  ToolTip.Tip="{Binding [Scripts_RunReportTooltip], Source={x:Static loc:Loc.Instance}}"
-                                                                  IsEnabled="{Binding HasReport}"
-                                                                  Click="OnOpenReportClick" />
-                                                        <MenuItem Header="{Binding [Scripts_Uninstall], Source={x:Static loc:Loc.Instance}}"
-                                                                  ToolTip.Tip="{Binding [Scripts_UninstallTooltip], Source={x:Static loc:Loc.Instance}}"
-                                                                  IsEnabled="{Binding CanRemove}"
-                                                                  Click="OnUninstallClick" />
-                                                    </MenuFlyout>
-                                                </Button.Flyout>
-                                            </Button>
+                                            <Button Classes="ghost"
+                                                    IsVisible="{Binding HasReport}"
+                                                    Content="{Binding [Scripts_RunReport], Source={x:Static loc:Loc.Instance}}"
+                                                    ToolTip.Tip="{Binding [Scripts_RunReportTooltip], Source={x:Static loc:Loc.Instance}}"
+                                                    Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).OpenReportCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Classes="ghost"
+                                                    IsEnabled="{Binding CanRemove}"
+                                                    Content="{Binding [Scripts_Uninstall], Source={x:Static loc:Loc.Instance}}"
+                                                    ToolTip.Tip="{Binding [Scripts_UninstallTooltip], Source={x:Static loc:Loc.Instance}}"
+                                                    Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).UninstallProjectCommand}"
+                                                    CommandParameter="{Binding}" />
                                         </StackPanel>
                                         <Border Grid.Column="3" Grid.RowSpan="2" Classes="v-divider" />
                                         <ToggleSwitch Grid.Column="4" Grid.RowSpan="2"

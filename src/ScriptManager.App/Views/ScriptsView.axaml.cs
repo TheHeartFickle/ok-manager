@@ -292,17 +292,4 @@ public partial class ScriptsView : UserControl
 
         return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
     }
-
-    // The "⋯" menu lives in a flyout, outside the card's visual tree, so it reaches the page through code.
-    private void OnOpenReportClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is ScriptsViewModel vm && (sender as Control)?.DataContext is ScriptItemViewModel item)
-            vm.OpenReportCommand.Execute(item);
-    }
-
-    private void OnUninstallClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is ScriptsViewModel vm && (sender as Control)?.DataContext is ScriptItemViewModel item)
-            vm.UninstallProjectCommand.Execute(item);
-    }
 }
