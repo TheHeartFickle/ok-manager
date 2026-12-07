@@ -105,6 +105,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         LogsVm = new LogsViewModel(Paths, _logHub, msg => StatusBarText = msg, (title, msg) =>
             ShowAlertHandler is not null ? ShowAlertHandler(title, msg) : Task.CompletedTask);
         ChildSessionVm = new ChildSessionViewModel(StateStore, AppState, _childSystemSupport);
+        QueueVm.ChildSession = ChildSessionVm;
         ScriptsVm.UpdateChildSessionMaxResolution(ChildSessionVm.GetEffectiveResolution());
         ChildSessionVm.EffectiveResolutionChanged += res => ScriptsVm.UpdateChildSessionMaxResolution(res);
         _emulatorDiscovery = new EmulatorDiscoveryService();

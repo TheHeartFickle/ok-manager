@@ -163,7 +163,7 @@ internal static partial class Translations
         ["Scripts_More"] = "More",
         ["Scripts_OpenHomepage"] = "Open the project page on GitHub",
         ["Queue_StopBtn"] = "Stop Queue",
-        ["Queue_StartTip"] = "Run every project switched on below, in list order",
+        ["Queue_StartTip"] = "Run every project switched on below, in list order",        ["Queue_ViewChildSession"] = "View Child Session",        ["Queue_ViewChildSessionTip"] = "Show the Child Session preview window, where the projects run",
         ["Queue_StartBtn"] = "Start Queue",
         ["Queue_Idle"] = "Queue idle",
         ["Queue_EmptyHint"] = "Select a task on any project card to add it to the queue",

@@ -16,6 +16,10 @@ public sealed record QueueAutoRunOption(QueueAutoRunMode Mode, string Label)
 /// </summary>
 public partial class QueueViewModel : ViewModelBase
 {
+    /// <summary>The Child Session, for the queue bar's "View Child Session" button (shown while connected).</summary>
+    [ObservableProperty]
+    private ChildSessionViewModel? _childSession;
+
     public QueueViewModel(PowerCountdownViewModel countdown)
     {
         Countdown = countdown;
