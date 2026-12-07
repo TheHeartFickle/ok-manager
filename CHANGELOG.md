@@ -3,6 +3,13 @@
 Each release has a `## vX.Y.Z (YYYY-MM-DD)` section. The release workflow copies the section of the
 tagged version into the GitHub release notes, and OK-Manager shows it as the update notes.
 
+## v0.1.24 (2026-12-07)
+- Added MaaEnd (Arknights: Endfield, with MirrorChyan and GitHub sources) and Whimbox (Infinity Nikki). GitHub update checks now look back through recent releases when the latest release does not contain a matching package.
+- Added an option on the Emulators tab to automatically hide MuMu Player 12 windows in the background after OK-Manager launches them.
+- Toggling unexecuted tasks off or adding new tasks while the queue is running now takes effect immediately.
+- Fixed update checks falsely offering a downgrade when the installed version is newer than the latest release, and enabled MirrorChyan incremental updates for locally imported projects.
+- Renamed the project card's "Run now" button to "Open" with a clearer tooltip ("Open {app} only, without running tasks"), and capped the game resolution selector so it does not exceed the Child Session's resolution.
+
 ## v0.1.23 (2026-12-07)
 - Added AALC (AhabAssistantLimbusCompany, Limbus Company). The queue starts the tasks selected in AALC, then closes the game and AALC when done.
 - Added BAAH (Blue Archive Auto Helper). The queue runs every task of the most recently saved BAAH config and ends the run when it finishes.
