@@ -496,6 +496,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private async Task CheckUpdateAsync(ScriptItemViewModel item)
     {
+        // A custom script is the user's own file: there is nothing to check.
+        if (item.IsCustom) return;
+
         item.RunState = ScriptRunState.CheckingUpdate;
         item.StatusMessage = Loc.Get("Main_CheckingLatest");
         StatusBarText = Loc.Format("Main_CheckingProjectUpdate", item.Name);

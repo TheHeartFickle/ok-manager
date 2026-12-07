@@ -46,12 +46,12 @@ internal static partial class Translations
 
         // Projects / Scripts
         ["Scripts_Title"] = "项目管理",
-        ["Scripts_AddProjectBtn"] = "+ 添加项目",
+        ["Scripts_AddProjectBtn"] = "+ 添加内置项目",
         ["Scripts_CheckAllUpdates"] = "检查全部更新",
         ["Scripts_UpdateAllFmt"] = "全部更新 ({0})",
         ["Scripts_Loading"] = "正在加载项目...",
         ["Scripts_EmptyTitle"] = "还没有添加任何项目",
-        ["Scripts_EmptyHint"] = "添加一个项目后，即可下载安装并启动它。",
+        ["Scripts_EmptyHint"] = "添加内置项目即可下载安装并启动它，也可以添加你自己的脚本。",
         ["Scripts_BannerEmpty"] = "还没有添加任何项目",
         ["Scripts_BannerCount"] = "已添加 {0} 个项目",
         ["Scripts_BannerCountWithWarnings"] = "已添加 {0} 个项目，配置加载时发现 {1} 条警告。",
@@ -66,8 +66,8 @@ internal static partial class Translations
         ["Scripts_RunReportTooltip"] = "打开最近一次运行的报告：定时截图，重点标出卡住与报错",
         ["Scripts_Uninstall"] = "卸载",
         ["Scripts_UninstallTooltip"] = "删除已安装的文件并从列表中移除",
-        ["Scripts_AddDialogTitle"] = "添加项目",
-        ["Scripts_AddDialogSubtitle"] = "选择要添加到列表的项目",
+        ["Scripts_AddDialogTitle"] = "添加内置项目",
+        ["Scripts_AddDialogSubtitle"] = "OK脚本管家可以为你下载、安装与更新的项目",
         ["Scripts_SearchProjectsPlaceholder"] = "搜索项目名称或简介...",
         ["Scripts_NoMatchingProjects"] = "没有找到匹配的项目。",
         ["Scripts_AllProjectsAdded"] = "所有可用项目都已添加。",
@@ -145,6 +145,54 @@ internal static partial class Translations
         ["Scripts_UninstallUnsafeFmt"] = "无法卸载: {0}",
         ["Scripts_UninstallConfirmFiles"] = "将永久删除「{0}」的安装文件夹及其中的所有文件（包括配置），且无法恢复：\n\n{1}",
         ["Scripts_UninstallConfirmGit"] = "将从列表中移除「{0}」。git 仓库中的文件不会被删除：\n\n{1}",
+        ["Custom_AddScriptBtn"] = "+ 添加自定义脚本",
+        ["Custom_AddScriptTooltip"] = "运行你自己的 .exe、.bat、.cmd、.ps1、.py 文件或它们的快捷方式",
+        ["Scripts_AddProjectTooltip"] = "从 OK脚本管家可下载、安装与更新的项目中选择",
+        ["Custom_AddTitle"] = "添加自定义脚本",
+        ["Custom_EditTitle"] = "编辑自定义脚本",
+        ["Custom_AddButton"] = "添加",
+        ["Custom_FormSubtitle"] = "已根据文件自动填写，一般直接点击「添加」即可。",
+        ["Custom_NameLabel"] = "名称",
+        ["Custom_ScriptLabel"] = "脚本",
+        ["Custom_Change"] = "更换…",
+        ["Custom_ArgumentsLabel"] = "启动参数",
+        ["Custom_ArgumentsPlaceholder"] = "可选",
+        ["Custom_WorkingDirLabel"] = "工作目录",
+        ["Custom_Browse"] = "浏览…",
+        ["Custom_GameLabel"] = "跟踪的游戏（可选）",
+        ["Custom_GameHint"] = "与内置项目相同：运行报告会截取游戏窗口，脚本结束后不会等待游戏退出。",
+        ["Custom_GamePlaceholder"] = "游戏进程，例如 StarRail.exe",
+        ["Custom_GameChoose"] = "选择…",
+        ["Custom_GameNoSuggestions"] = "未找到已打开的游戏窗口。请先启动游戏，或点击「浏览」选择游戏程序。",
+        ["Custom_GameBrowseTooltip"] = "选择游戏的 .exe",
+        ["Custom_GameClear"] = "清除",
+        ["Custom_GameRunningFmt"] = "{0} — 已打开：{1}",
+        ["Custom_GameInstalledFmt"] = "{0} — 已安装，{1} 使用",
+        ["Custom_GameKnownFmt"] = "{0} — {1} 使用",
+        ["Custom_Advanced"] = "高级",
+        ["Custom_GameTitleLabel"] = "游戏窗口标题",
+        ["Custom_GameTitlePlaceholder"] = "可选，多个用 | 分隔",
+        ["Custom_CompletionLabel"] = "输出匹配时视为完成",
+        ["Custom_CompletionHint"] = "适用于不会自行退出的脚本：队列运行时输出的某一行匹配此正则表达式后，即结束脚本并视为成功。",
+        ["Custom_CompletionPlaceholder"] = "可选，正则表达式",
+        ["Custom_PickScript"] = "选择要运行的脚本",
+        ["Custom_PickWorkingDir"] = "选择工作目录",
+        ["Custom_PickGame"] = "选择游戏程序",
+        ["Custom_Edit"] = "编辑",
+        ["Custom_EditTooltip"] = "修改此自定义脚本的设置",
+        ["Custom_EditWhileRunning"] = "请先停止运行或队列再编辑。",
+        ["Custom_Remove"] = "移除",
+        ["Custom_RemoveTooltip"] = "从列表移除，不会删除脚本文件",
+        ["Custom_RemoveDialogTitle"] = "移除 {0}",
+        ["Custom_RemoveConfirm"] = "将从列表中移除「{0}」。脚本文件不会被删除：\n\n{1}",
+        ["Custom_SourceSummary"] = "自定义脚本：{0}",
+        ["Custom_FileNotFound"] = "找不到文件：{0}",
+        ["Custom_ShortcutUnreadable"] = "无法找到此快捷方式指向的程序：{0}",
+        ["Custom_UnsupportedType"] = "无法将 {0} 作为脚本运行。支持：{1}",
+        ["Custom_NameRequired"] = "请填写名称。",
+        ["Custom_WorkingDirNotFound"] = "找不到工作目录：{0}",
+        ["Custom_BadPattern"] = "正则表达式无效：{0}",
+        ["Custom_PythonNotFound"] = "找不到运行 {0} 所需的 Python。请安装 Python，或在脚本旁创建 .venv 虚拟环境。",
         ["Scripts_UninstallConfirmNoFiles"] = "「{0}」没有已安装的文件，将从列表中移除。",
         ["Scripts_UninstallDialogTitle"] = "卸载 {0}",
         ["Scripts_DeletingFiles"] = "正在删除安装文件...",

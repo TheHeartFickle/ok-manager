@@ -54,6 +54,7 @@ public partial class ScriptsView : UserControl
             if (DataContext is ScriptsViewModel vm)
             {
                 vm.PickFolderHandler = PickFolderAsync;
+                vm.PickFileHandler = PickFileAsync;
                 vm.ConfirmHandler = ConfirmAsync;
                 vm.AlertHandler = AlertAsync;
             }
@@ -291,5 +292,23 @@ public partial class ScriptsView : UserControl
         });
 
         return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
+    }
+
+    private async Task<string?> PickFileAsync(string title, IReadOnlyList<string> patterns)
+    {
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null) return null;
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType(string.Join(" ", patterns)) { Patterns = patterns.ToList() }
+            }
+        });
+
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 }

@@ -46,12 +46,12 @@ internal static partial class Translations
 
         // Projects / Scripts
         ["Scripts_Title"] = "Projects",
-        ["Scripts_AddProjectBtn"] = "+ Add Project",
+        ["Scripts_AddProjectBtn"] = "+ Add Built-in Project",
         ["Scripts_CheckAllUpdates"] = "Check All Updates",
         ["Scripts_UpdateAllFmt"] = "Update All ({0})",
         ["Scripts_Loading"] = "Loading projects...",
         ["Scripts_EmptyTitle"] = "No projects added yet",
-        ["Scripts_EmptyHint"] = "Add a project to download, install, and run it.",
+        ["Scripts_EmptyHint"] = "Add a built-in project to download, install and run it, or add your own script.",
         ["Scripts_BannerEmpty"] = "No projects added yet",
         ["Scripts_BannerCount"] = "{0} project(s) added",
         ["Scripts_BannerCountWithWarnings"] = "{0} project(s) added ({1} manifest warning(s)).",
@@ -66,8 +66,8 @@ internal static partial class Translations
         ["Scripts_RunReportTooltip"] = "Open the latest run report with screenshots, stuck detection, and errors",
         ["Scripts_Uninstall"] = "Uninstall",
         ["Scripts_UninstallTooltip"] = "Delete installed files and remove from list",
-        ["Scripts_AddDialogTitle"] = "Add Project",
-        ["Scripts_AddDialogSubtitle"] = "Choose a project to add to your list",
+        ["Scripts_AddDialogTitle"] = "Add Built-in Project",
+        ["Scripts_AddDialogSubtitle"] = "Projects OK-Manager can download, install and update for you",
         ["Scripts_SearchProjectsPlaceholder"] = "Search projects by name or description...",
         ["Scripts_NoMatchingProjects"] = "No matching projects found.",
         ["Scripts_AllProjectsAdded"] = "All available projects have been added.",
@@ -145,6 +145,54 @@ internal static partial class Translations
         ["Scripts_UninstallUnsafeFmt"] = "Cannot uninstall: {0}",
         ["Scripts_UninstallConfirmFiles"] = "This will permanently delete the installation folder of \"{0}\" and all files inside it (including configs). This cannot be undone:\n\n{1}",
         ["Scripts_UninstallConfirmGit"] = "\"{0}\" will be removed from the list. Files in the git repository will not be deleted:\n\n{1}",
+        ["Custom_AddScriptBtn"] = "+ Add Custom Script",
+        ["Custom_AddScriptTooltip"] = "Run your own .exe, .bat, .cmd, .ps1 or .py file, or a shortcut to one",
+        ["Scripts_AddProjectTooltip"] = "Choose from the projects OK-Manager can download, install and update",
+        ["Custom_AddTitle"] = "Add Custom Script",
+        ["Custom_EditTitle"] = "Edit Custom Script",
+        ["Custom_AddButton"] = "Add",
+        ["Custom_FormSubtitle"] = "Filled in from the file. Usually you can just click Add.",
+        ["Custom_NameLabel"] = "Name",
+        ["Custom_ScriptLabel"] = "Script",
+        ["Custom_Change"] = "Change…",
+        ["Custom_ArgumentsLabel"] = "Arguments",
+        ["Custom_ArgumentsPlaceholder"] = "Optional",
+        ["Custom_WorkingDirLabel"] = "Working directory",
+        ["Custom_Browse"] = "Browse…",
+        ["Custom_GameLabel"] = "Game to track (optional)",
+        ["Custom_GameHint"] = "Like built-in projects: run reports screenshot the game window, and the run does not wait for the game to close.",
+        ["Custom_GamePlaceholder"] = "Game process, e.g. StarRail.exe",
+        ["Custom_GameChoose"] = "Choose…",
+        ["Custom_GameNoSuggestions"] = "No open game windows found. Start the game, or use Browse to pick its program.",
+        ["Custom_GameBrowseTooltip"] = "Pick the game's .exe",
+        ["Custom_GameClear"] = "Clear",
+        ["Custom_GameRunningFmt"] = "{0} — open: {1}",
+        ["Custom_GameInstalledFmt"] = "{0} — installed, used by {1}",
+        ["Custom_GameKnownFmt"] = "{0} — used by {1}",
+        ["Custom_Advanced"] = "Advanced",
+        ["Custom_GameTitleLabel"] = "Game window title",
+        ["Custom_GameTitlePlaceholder"] = "Optional, parts separated by |",
+        ["Custom_CompletionLabel"] = "Finished when output matches",
+        ["Custom_CompletionHint"] = "For scripts that never exit: when a line of output matches this regular expression, the queue stops the script and counts the run as successful.",
+        ["Custom_CompletionPlaceholder"] = "Optional regular expression",
+        ["Custom_PickScript"] = "Choose a script to run",
+        ["Custom_PickWorkingDir"] = "Choose the working directory",
+        ["Custom_PickGame"] = "Choose the game's program",
+        ["Custom_Edit"] = "Edit",
+        ["Custom_EditTooltip"] = "Change this custom script's settings",
+        ["Custom_EditWhileRunning"] = "Stop the run or the queue before editing.",
+        ["Custom_Remove"] = "Remove",
+        ["Custom_RemoveTooltip"] = "Remove from the list; the script file is kept",
+        ["Custom_RemoveDialogTitle"] = "Remove {0}",
+        ["Custom_RemoveConfirm"] = "\"{0}\" will be removed from the list. The script file will not be deleted:\n\n{1}",
+        ["Custom_SourceSummary"] = "Custom script: {0}",
+        ["Custom_FileNotFound"] = "File not found: {0}",
+        ["Custom_ShortcutUnreadable"] = "Could not find the program this shortcut opens: {0}",
+        ["Custom_UnsupportedType"] = "{0} cannot be run as a script. Supported: {1}",
+        ["Custom_NameRequired"] = "Enter a name.",
+        ["Custom_WorkingDirNotFound"] = "Working directory not found: {0}",
+        ["Custom_BadPattern"] = "Invalid regular expression: {0}",
+        ["Custom_PythonNotFound"] = "No Python found to run {0}. Install Python, or create a .venv next to the script.",
         ["Scripts_UninstallConfirmNoFiles"] = "\"{0}\" has no installed files and will be removed from the list.",
         ["Scripts_UninstallDialogTitle"] = "Uninstall {0}",
         ["Scripts_DeletingFiles"] = "Deleting installed files...",

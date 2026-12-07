@@ -6,7 +6,8 @@ public sealed record ResolvedScriptLaunch(
     string ExecutablePath,
     string Arguments,
     string WorkingDirectory,
-    IReadOnlyDictionary<string, string>? EnvironmentVariables = null);
+    IReadOnlyDictionary<string, string>? EnvironmentVariables = null,
+    string? Error = null);
 
 public sealed class AppPaths
 {
@@ -18,6 +19,9 @@ public sealed class AppPaths
     public string StateFilePath { get; }
     public string AgentExecutablePath { get; }
 
+    /// <summary>Icons taken from the programs of the user's custom scripts.</summary>
+    public string CustomIconsDirectory { get; }
+
     public AppPaths(string? baseDirectory = null)
     {
         BaseDirectory = Path.GetFullPath(baseDirectory ?? AppContext.BaseDirectory);
@@ -26,6 +30,7 @@ public sealed class AppPaths
         DownloadsDirectory = Path.Combine(BaseDirectory, "downloads");
         LogsDirectory = Path.Combine(BaseDirectory, "logs");
         StateFilePath = Path.Combine(BaseDirectory, "state.json");
+        CustomIconsDirectory = Path.Combine(BaseDirectory, "custom", "icons");
         // Release builds publish the agent next to the app so both share one self-contained runtime;
         // development builds copy it to agent\. Check for the .dll as well so a stale .exe in the
         // root output folder cannot shadow the valid agent\ copy.
@@ -102,6 +107,12 @@ public sealed class AppPaths
     {
         var effectiveArgs = argumentsOverride ?? manifest.Arguments ?? string.Empty;
         var launcherPath = ResolveExecutablePath(manifest);
+
+        if (manifest.Source.Type == DownloadSourceType.Custom)
+        {
+            var custom = CustomScriptService.ResolveLaunch(launcherPath, effectiveArgs, ResolveWorkingDirectory(manifest));
+            return custom with { EnvironmentVariables = MergeEnvironment(custom.EnvironmentVariables, manifest.EnvironmentVariables) };
+        }
 
         if (manifest.IsOkScript && manifest.Source.Type != DownloadSourceType.GitCheckout)
         {

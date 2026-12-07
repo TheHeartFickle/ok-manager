@@ -141,7 +141,7 @@ public sealed class ManifestService
         if (source.Type == DownloadSourceType.MirrorChyan && string.IsNullOrWhiteSpace(source.ResourceId))
             return "MirrorChyan source requires 'source.resourceId'.";
 
-        if (source.Type is DownloadSourceType.Local or DownloadSourceType.GitCheckout)
+        if (source.Type is DownloadSourceType.Local or DownloadSourceType.GitCheckout or DownloadSourceType.Custom)
             return $"'{source.Type}' is chosen by the user when adding a project and cannot be listed in a manifest.";
 
         return null;

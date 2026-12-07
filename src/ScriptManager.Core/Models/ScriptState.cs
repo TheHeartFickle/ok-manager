@@ -130,6 +130,9 @@ public sealed class AppState
     /// <summary>Ids of the catalog projects the user has added, in display order. Empty on first run.</summary>
     public List<string> AddedProjectIds { get; set; } = new();
 
+    /// <summary>The user's own scripts added as projects; their ids are in <see cref="AddedProjectIds"/> too.</summary>
+    public List<CustomProjectDefinition> CustomProjects { get; set; } = new();
+
     /// <summary>
     /// MirrorChyan CDK entered by the user. One key works for every MirrorChyan project.
     /// Stored only in the local, git-ignored state.json.
@@ -174,7 +177,40 @@ public sealed class AppState
 
         AddedProjectIds.Clear();
         AddedProjectIds.AddRange(source.AddedProjectIds);
+
+        CustomProjects.Clear();
+        if (source.CustomProjects is not null)
+            CustomProjects.AddRange(source.CustomProjects.Select(p => p.Clone()));
     }
+}
+
+/// <summary>A script the user added from their own file. Saved in state.json, so app updates keep it.</summary>
+public sealed class CustomProjectDefinition
+{
+    /// <summary>"custom-" followed by 8 hex digits, so it never clashes with a catalog id.</summary>
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Full path of the .exe, .bat, .cmd, .ps1 or .py file to run.</summary>
+    public string ScriptPath { get; set; } = string.Empty;
+    public string Arguments { get; set; } = string.Empty;
+
+    /// <summary>Folder to run in; empty uses the script's own folder.</summary>
+    public string? WorkingDirectory { get; set; }
+
+    /// <summary>Game process to track, like a built-in project's <c>gameWindow.process</c>, e.g. "StarRail.exe".</summary>
+    public string? GameProcess { get; set; }
+
+    /// <summary>Optional game window title substrings separated by '|'.</summary>
+    public string? GameTitle { get; set; }
+
+    /// <summary>Regular expression for scripts that never exit: a matching output line ends the queue run.</summary>
+    public string? CompletionPattern { get; set; }
+
+    /// <summary>Icon taken from the program, saved as PNG; null shows the first letter of the name.</summary>
+    public string? IconPath { get; set; }
+
+    public CustomProjectDefinition Clone() => (CustomProjectDefinition)MemberwiseClone();
 }
 
 public sealed class ReleaseInfo

@@ -30,7 +30,13 @@ public enum DownloadSourceType
     Local,
 
     /// <summary>A local git clone of the project's source, updated with git and pip.</summary>
-    GitCheckout
+    GitCheckout,
+
+    /// <summary>
+    /// A script the user added from their own file (.exe, .bat, .cmd, .ps1, .py); it is never
+    /// downloaded or updated, and removing it leaves the file alone.
+    /// </summary>
+    Custom
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -136,9 +142,13 @@ public sealed class ScriptManifest
 
     /// <summary>Full path of <see cref="Icon"/>; null when there is none.</summary>
     [JsonIgnore]
-    public string? IconPath => string.IsNullOrWhiteSpace(Icon) || string.IsNullOrWhiteSpace(ManifestPath)
+    public string? IconPath => string.IsNullOrWhiteSpace(Icon)
         ? null
-        : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ManifestPath)!, Icon));
+        : Path.IsPathRooted(Icon)
+            ? Icon
+            : string.IsNullOrWhiteSpace(ManifestPath)
+                ? null
+                : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ManifestPath)!, Icon));
     public string? HomepageUrl { get; set; }
     public NetdiskShareLinks? ShareLinks { get; set; }
     public DownloadSource Source { get; set; } = new();

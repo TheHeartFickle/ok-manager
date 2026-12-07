@@ -241,6 +241,8 @@ public partial class ScriptItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(Description));
         OnPropertyChanged(nameof(TitleVersion));
         OnPropertyChanged(nameof(SourceSummary));
+        OnPropertyChanged(nameof(RemoveButtonText));
+        OnPropertyChanged(nameof(RemoveButtonTooltip));
         OnPropertyChanged(nameof(VersionDisplay));
         OnPropertyChanged(nameof(InstallButtonText));
         OnPropertyChanged(nameof(RunAloneTooltip));
@@ -284,7 +286,9 @@ public partial class ScriptItemViewModel : ViewModelBase
 
     public string Description => Manifest.GetLocalizedDescription();
     public string Category => Manifest.Category;
-    public string SourceSummary => IsLocal
+    public string SourceSummary => IsCustom
+        ? Loc.Format("Custom_SourceSummary", ExecutablePath)
+        : IsLocal
         ? $"{Loc.Get("Scripts_LocalLabel")}: {InstallDirectory}"
         : UsesGit
             ? $"Git Clone: {InstallDirectory}"
@@ -302,7 +306,11 @@ public partial class ScriptItemViewModel : ViewModelBase
     public bool UsesMirrorChyan => Manifest.Source.Type == DownloadSourceType.MirrorChyan;
     public bool IsLocal => Manifest.Source.Type == DownloadSourceType.Local;
     public bool UsesGit => Manifest.Source.Type == DownloadSourceType.GitCheckout;
-    public bool CanDownload => !IsLocal || Manifest.GetDownloadSources().Any(s => s.Type is not (DownloadSourceType.Local or DownloadSourceType.GitCheckout));
+    /// <summary>A script the user added from their own file: never downloaded, edited from its card.</summary>
+    public bool IsCustom => Manifest.Source.Type == DownloadSourceType.Custom;
+    public string RemoveButtonText => Loc.Get(IsCustom ? "Custom_Remove" : "Scripts_Uninstall");
+    public string RemoveButtonTooltip => Loc.Get(IsCustom ? "Custom_RemoveTooltip" : "Scripts_UninstallTooltip");
+    public bool CanDownload => !IsCustom && (!IsLocal || Manifest.GetDownloadSources().Any(s => s.Type is not (DownloadSourceType.Local or DownloadSourceType.GitCheckout or DownloadSourceType.Custom)));
     public bool SupportsDesktop => Manifest.SupportsDesktop;
     public bool SupportsChildSession => Manifest.SupportsDesktop && Manifest.SupportsChildSession && _isChildSessionSupportedBySystem;
     public bool SupportsEmulator => Manifest.SupportsEmulator;

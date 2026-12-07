@@ -44,6 +44,12 @@ public sealed class ChildSessionScriptRunner : IScriptSessionRunner
     {
         var launch = _paths.ResolveLaunch(manifest, argumentsOverride);
         var exePath = launch.ExecutablePath;
+        if (launch.Error is { } launchError)
+        {
+            _logs.LogError(manifest.Id, launchError, "子会话运行器");
+            return new ScriptRunResult(manifest.Id, -1, false, launchError);
+        }
+
         if (!File.Exists(exePath))
         {
             var err = $"未找到可执行文件: {exePath}，请先安装脚本。";

@@ -17,7 +17,11 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button Content="{Binding [Scripts_AddProjectBtn], Source={x:Static loc:Loc.Instance}}"
+                            ToolTip.Tip="{Binding [Scripts_AddProjectTooltip], Source={x:Static loc:Loc.Instance}}"
                             Command="{Binding OpenAddProjectCommand}" />
+                    <Button Content="{Binding [Custom_AddScriptBtn], Source={x:Static loc:Loc.Instance}}"
+                            ToolTip.Tip="{Binding [Custom_AddScriptTooltip], Source={x:Static loc:Loc.Instance}}"
+                            Command="{Binding AddCustomScriptCommand}" />
                     <Button Content="{Binding CheckOrUpdateAllButtonText}"
                             Classes.accent="{Binding HasPendingUpdates}"
                             Command="{Binding CheckAllUpdatesCommand}"
@@ -61,11 +65,17 @@
                         Spacing="12">
                 <TextBlock Text="{Binding [Scripts_EmptyTitle], Source={x:Static loc:Loc.Instance}}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
                 <TextBlock Text="{Binding [Scripts_EmptyHint], Source={x:Static loc:Loc.Instance}}" Classes="muted" HorizontalAlignment="Center" />
-                <Button Content="{Binding [Scripts_AddProjectBtn], Source={x:Static loc:Loc.Instance}}"
-                        Classes="accent"
-                        HorizontalAlignment="Center"
-                        Padding="20,8"
-                        Command="{Binding OpenAddProjectCommand}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <Button Content="{Binding [Scripts_AddProjectBtn], Source={x:Static loc:Loc.Instance}}"
+                            ToolTip.Tip="{Binding [Scripts_AddProjectTooltip], Source={x:Static loc:Loc.Instance}}"
+                            Classes="accent"
+                            Padding="20,8"
+                            Command="{Binding OpenAddProjectCommand}" />
+                    <Button Content="{Binding [Custom_AddScriptBtn], Source={x:Static loc:Loc.Instance}}"
+                            ToolTip.Tip="{Binding [Custom_AddScriptTooltip], Source={x:Static loc:Loc.Instance}}"
+                            Padding="20,8"
+                            Command="{Binding AddCustomScriptCommand}" />
+                </StackPanel>
             </StackPanel>
 
             <!-- 项目列表卡片 -->
@@ -148,9 +158,16 @@
                                                     Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).OpenReportCommand}"
                                                     CommandParameter="{Binding}" />
                                             <Button Classes="ghost"
+                                                    IsVisible="{Binding IsCustom}"
                                                     IsEnabled="{Binding CanRemove}"
-                                                    Content="{Binding [Scripts_Uninstall], Source={x:Static loc:Loc.Instance}}"
-                                                    ToolTip.Tip="{Binding [Scripts_UninstallTooltip], Source={x:Static loc:Loc.Instance}}"
+                                                    Content="{Binding [Custom_Edit], Source={x:Static loc:Loc.Instance}}"
+                                                    ToolTip.Tip="{Binding [Custom_EditTooltip], Source={x:Static loc:Loc.Instance}}"
+                                                    Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).EditCustomScriptCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Classes="ghost"
+                                                    IsEnabled="{Binding CanRemove}"
+                                                    Content="{Binding RemoveButtonText}"
+                                                    ToolTip.Tip="{Binding RemoveButtonTooltip}"
                                                     Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).UninstallProjectCommand}"
                                                     CommandParameter="{Binding}" />
                                         </StackPanel>
@@ -434,6 +451,115 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                    </DockPanel>
+
+                    <!-- 自定义脚本：选择文件后自动填写，可直接添加 -->
+                    <DockPanel IsVisible="{Binding IsCustomEditorVisible}" MaxHeight="620">
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{Binding CustomEditor.Title, FallbackValue=''}" Classes="section-title" />
+                                <TextBlock Text="{Binding [Custom_FormSubtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+                            <Border IsVisible="{Binding CustomEditor.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}"
+                                    Background="#33DC2626" CornerRadius="6" Padding="10,6">
+                                <TextBlock Text="{Binding CustomEditor.Error, FallbackValue=''}" FontSize="12" TextWrapping="Wrap" />
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                <Button Content="{Binding [Common_Cancel], Source={x:Static loc:Loc.Instance}}" Command="{Binding CancelCustomScriptCommand}" />
+                                <Button Content="{Binding CustomEditor.ConfirmText, FallbackValue=''}" Classes="accent" Command="{Binding ConfirmCustomScriptCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <ScrollViewer Padding="0,0,14,0">
+                            <StackPanel Spacing="12" DataContext="{Binding CustomEditor}" x:DataType="vm:CustomScriptEditorViewModel">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding [Custom_NameLabel], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                                    <TextBox Text="{Binding Name}" AutomationProperties.Name="{Binding [Custom_NameLabel], Source={x:Static loc:Loc.Instance}}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding [Custom_ScriptLabel], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBox Text="{Binding ScriptPath}" IsReadOnly="True" AutomationProperties.Name="{Binding [Custom_ScriptLabel], Source={x:Static loc:Loc.Instance}}" />
+                                        <Button Grid.Column="1"
+                                                Content="{Binding [Custom_Change], Source={x:Static loc:Loc.Instance}}"
+                                                Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).ChangeCustomScriptFileCommand}" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding [Custom_ArgumentsLabel], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                                    <TextBox Text="{Binding Arguments}" AutomationProperties.Name="{Binding [Custom_ArgumentsLabel], Source={x:Static loc:Loc.Instance}}"
+                                             PlaceholderText="{Binding [Custom_ArgumentsPlaceholder], Source={x:Static loc:Loc.Instance}}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding [Custom_WorkingDirLabel], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBox Text="{Binding WorkingDirectory}" AutomationProperties.Name="{Binding [Custom_WorkingDirLabel], Source={x:Static loc:Loc.Instance}}"
+                                                 PlaceholderText="{Binding WorkingDirectoryPlaceholder}" />
+                                        <Button Grid.Column="1"
+                                                Content="{Binding [Custom_Browse], Source={x:Static loc:Loc.Instance}}"
+                                                Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).PickCustomWorkingDirectoryCommand}" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- 跟踪游戏：与内置项目的 gameWindow 相同，用于运行报告截图与识别游戏进程 -->
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding [Custom_GameLabel], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding [Custom_GameHint], Source={x:Static loc:Loc.Instance}}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                                        <TextBox Text="{Binding GameProcess}" AutomationProperties.Name="{Binding [Custom_GameLabel], Source={x:Static loc:Loc.Instance}}"
+                                                 PlaceholderText="{Binding [Custom_GamePlaceholder], Source={x:Static loc:Loc.Instance}}" />
+                                        <Button Grid.Column="1"
+                                                Content="{Binding [Custom_GameChoose], Source={x:Static loc:Loc.Instance}}"
+                                                Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).RefreshGameSuggestionsCommand}">
+                                            <Button.Flyout>
+                                                <Flyout Placement="BottomEdgeAlignedRight">
+                                                    <Panel Width="420" MaxHeight="360">
+                                                        <TextBlock Text="{Binding [Custom_GameNoSuggestions], Source={x:Static loc:Loc.Instance}}"
+                                                                   Classes="muted" Margin="8"
+                                                                   IsVisible="{Binding HasNoGameSuggestions}" />
+                                                        <ListBox ItemsSource="{Binding GameSuggestions}"
+                                                                 SelectedItem="{Binding SelectedGameSuggestion}"
+                                                                 IsVisible="{Binding !HasNoGameSuggestions}" />
+                                                    </Panel>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                        <Button Grid.Column="2"
+                                                Content="{Binding [Custom_Browse], Source={x:Static loc:Loc.Instance}}"
+                                                ToolTip.Tip="{Binding [Custom_GameBrowseTooltip], Source={x:Static loc:Loc.Instance}}"
+                                                Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).PickGameExecutableCommand}" />
+                                        <Button Grid.Column="3"
+                                                Classes="ghost"
+                                                IsVisible="{Binding TracksGame}"
+                                                Content="{Binding [Custom_GameClear], Source={x:Static loc:Loc.Instance}}"
+                                                Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).ClearTrackedGameCommand}" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <Expander IsExpanded="{Binding ShowAdvanced}" HorizontalAlignment="Stretch"
+                                          Header="{Binding [Custom_Advanced], Source={x:Static loc:Loc.Instance}}">
+                                    <StackPanel Spacing="12">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding [Custom_GameTitleLabel], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                                            <TextBox Text="{Binding GameTitle}" AutomationProperties.Name="{Binding [Custom_GameTitleLabel], Source={x:Static loc:Loc.Instance}}"
+                                                     PlaceholderText="{Binding [Custom_GameTitlePlaceholder], Source={x:Static loc:Loc.Instance}}" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding [Custom_CompletionLabel], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding [Custom_CompletionHint], Source={x:Static loc:Loc.Instance}}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                                            <TextBox Text="{Binding CompletionPattern}" AutomationProperties.Name="{Binding [Custom_CompletionLabel], Source={x:Static loc:Loc.Instance}}"
+                                                     PlaceholderText="{Binding [Custom_CompletionPlaceholder], Source={x:Static loc:Loc.Instance}}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
                     </DockPanel>
 
                     <!-- 第三步（Mirror酱 且尚未保存 CDK）：填写 Mirror酱 CDK -->

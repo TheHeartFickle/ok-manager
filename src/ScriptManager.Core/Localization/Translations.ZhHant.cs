@@ -46,12 +46,12 @@ internal static partial class Translations
 
         // Projects / Scripts
         ["Scripts_Title"] = "專案管理",
-        ["Scripts_AddProjectBtn"] = "+ 新增專案",
+        ["Scripts_AddProjectBtn"] = "+ 新增內建專案",
         ["Scripts_CheckAllUpdates"] = "檢查全部更新",
         ["Scripts_UpdateAllFmt"] = "全部更新 ({0})",
         ["Scripts_Loading"] = "正在載入專案...",
         ["Scripts_EmptyTitle"] = "尚未新增任何專案",
-        ["Scripts_EmptyHint"] = "新增專案後，即可下載安裝並啟動它。",
+        ["Scripts_EmptyHint"] = "新增內建專案即可下載安裝並啟動它，也可以新增你自己的腳本。",
         ["Scripts_BannerEmpty"] = "尚未新增任何專案",
         ["Scripts_BannerCount"] = "已新增 {0} 個專案",
         ["Scripts_BannerCountWithWarnings"] = "已新增 {0} 個專案，載入設定時發現 {1} 條警告。",
@@ -66,8 +66,8 @@ internal static partial class Translations
         ["Scripts_RunReportTooltip"] = "開啟最近一次執行的報告：定時截圖，重點標示卡住與錯誤",
         ["Scripts_Uninstall"] = "解除安裝",
         ["Scripts_UninstallTooltip"] = "刪除已安裝的檔案並從清單中移除",
-        ["Scripts_AddDialogTitle"] = "新增專案",
-        ["Scripts_AddDialogSubtitle"] = "選擇要新增到清單的專案",
+        ["Scripts_AddDialogTitle"] = "新增內建專案",
+        ["Scripts_AddDialogSubtitle"] = "OK腳本管家可以為你下載、安裝與更新的專案",
         ["Scripts_SearchProjectsPlaceholder"] = "搜尋專案名稱或簡介...",
         ["Scripts_NoMatchingProjects"] = "沒有找到相符的專案。",
         ["Scripts_AllProjectsAdded"] = "所有可用專案都已新增。",
@@ -145,6 +145,54 @@ internal static partial class Translations
         ["Scripts_UninstallUnsafeFmt"] = "無法解除安裝: {0}",
         ["Scripts_UninstallConfirmFiles"] = "將永久刪除「{0}」的安裝資料夾及其中的所有檔案（包含設定），且無法復原：\n\n{1}",
         ["Scripts_UninstallConfirmGit"] = "將從清單中移除「{0}」。git 儲存庫中的檔案不會被刪除：\n\n{1}",
+        ["Custom_AddScriptBtn"] = "+ 新增自訂腳本",
+        ["Custom_AddScriptTooltip"] = "執行你自己的 .exe、.bat、.cmd、.ps1、.py 檔案或它們的捷徑",
+        ["Scripts_AddProjectTooltip"] = "從 OK腳本管家可下載、安裝與更新的專案中選擇",
+        ["Custom_AddTitle"] = "新增自訂腳本",
+        ["Custom_EditTitle"] = "編輯自訂腳本",
+        ["Custom_AddButton"] = "新增",
+        ["Custom_FormSubtitle"] = "已依據檔案自動填寫，一般直接點選「新增」即可。",
+        ["Custom_NameLabel"] = "名稱",
+        ["Custom_ScriptLabel"] = "腳本",
+        ["Custom_Change"] = "更換…",
+        ["Custom_ArgumentsLabel"] = "啟動參數",
+        ["Custom_ArgumentsPlaceholder"] = "選填",
+        ["Custom_WorkingDirLabel"] = "工作目錄",
+        ["Custom_Browse"] = "瀏覽…",
+        ["Custom_GameLabel"] = "追蹤的遊戲（選填）",
+        ["Custom_GameHint"] = "與內建專案相同：執行報告會擷取遊戲視窗，腳本結束後不會等待遊戲結束。",
+        ["Custom_GamePlaceholder"] = "遊戲處理程序，例如 StarRail.exe",
+        ["Custom_GameChoose"] = "選擇…",
+        ["Custom_GameNoSuggestions"] = "未找到已開啟的遊戲視窗。請先啟動遊戲，或點選「瀏覽」選擇遊戲程式。",
+        ["Custom_GameBrowseTooltip"] = "選擇遊戲的 .exe",
+        ["Custom_GameClear"] = "清除",
+        ["Custom_GameRunningFmt"] = "{0} — 已開啟：{1}",
+        ["Custom_GameInstalledFmt"] = "{0} — 已安裝，{1} 使用",
+        ["Custom_GameKnownFmt"] = "{0} — {1} 使用",
+        ["Custom_Advanced"] = "進階",
+        ["Custom_GameTitleLabel"] = "遊戲視窗標題",
+        ["Custom_GameTitlePlaceholder"] = "選填，多個以 | 分隔",
+        ["Custom_CompletionLabel"] = "輸出符合時視為完成",
+        ["Custom_CompletionHint"] = "適用於不會自行結束的腳本：佇列執行時輸出的某一行符合此正規表示式後，即結束腳本並視為成功。",
+        ["Custom_CompletionPlaceholder"] = "選填，正規表示式",
+        ["Custom_PickScript"] = "選擇要執行的腳本",
+        ["Custom_PickWorkingDir"] = "選擇工作目錄",
+        ["Custom_PickGame"] = "選擇遊戲程式",
+        ["Custom_Edit"] = "編輯",
+        ["Custom_EditTooltip"] = "修改此自訂腳本的設定",
+        ["Custom_EditWhileRunning"] = "請先停止執行或佇列再編輯。",
+        ["Custom_Remove"] = "移除",
+        ["Custom_RemoveTooltip"] = "從清單移除，不會刪除腳本檔案",
+        ["Custom_RemoveDialogTitle"] = "移除 {0}",
+        ["Custom_RemoveConfirm"] = "將從清單中移除「{0}」。腳本檔案不會被刪除：\n\n{1}",
+        ["Custom_SourceSummary"] = "自訂腳本：{0}",
+        ["Custom_FileNotFound"] = "找不到檔案：{0}",
+        ["Custom_ShortcutUnreadable"] = "無法找到此捷徑指向的程式：{0}",
+        ["Custom_UnsupportedType"] = "無法將 {0} 作為腳本執行。支援：{1}",
+        ["Custom_NameRequired"] = "請填寫名稱。",
+        ["Custom_WorkingDirNotFound"] = "找不到工作目錄：{0}",
+        ["Custom_BadPattern"] = "正規表示式無效：{0}",
+        ["Custom_PythonNotFound"] = "找不到執行 {0} 所需的 Python。請安裝 Python，或在腳本旁建立 .venv 虛擬環境。",
         ["Scripts_UninstallConfirmNoFiles"] = "「{0}」沒有已安裝的檔案，將從清單中移除。",
         ["Scripts_UninstallDialogTitle"] = "解除安裝 {0}",
         ["Scripts_DeletingFiles"] = "正在刪除安裝檔案...",

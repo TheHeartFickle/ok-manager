@@ -42,6 +42,9 @@ public partial class ScriptsViewModel : ViewModelBase
     public QueueViewModel Queue { get; }
 
     private readonly Dictionary<string, ScriptManifest> _catalog = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Manifests of the user's custom scripts (<see cref="AppState.CustomProjects"/>), by id.</summary>
+    private readonly Dictionary<string, ScriptManifest> _customManifests = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _detectedGameProcesses = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Projects the user has added.</summary>
@@ -120,8 +123,19 @@ public partial class ScriptsViewModel : ViewModelBase
 
     private SourceOptionViewModel? _pendingSource;
 
-    public bool IsProjectPickerVisible => !IsCdkPromptOpen && SelectedProject is null;
-    public bool IsSourcePickerVisible => !IsCdkPromptOpen && SelectedProject is not null;
+    public bool IsProjectPickerVisible => !IsCdkPromptOpen && SelectedProject is null && CustomEditor is null;
+    public bool IsSourcePickerVisible => !IsCdkPromptOpen && SelectedProject is not null && CustomEditor is null;
+    public bool IsCustomEditorVisible => !IsCdkPromptOpen && CustomEditor is not null;
+
+    /// <summary>The add / edit form of a custom script; null when it is not shown.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsProjectPickerVisible))]
+    [NotifyPropertyChangedFor(nameof(IsSourcePickerVisible))]
+    [NotifyPropertyChangedFor(nameof(IsCustomEditorVisible))]
+    private CustomScriptEditorViewModel? _customEditor;
+
+    /// <summary>Set by the view: shows a file picker (title, patterns such as "*.exe") and returns the chosen path.</summary>
+    public Func<string, IReadOnlyList<string>, Task<string?>>? PickFileHandler { get; set; }
 
     /// <summary>Set by the view: shows a folder picker and returns the chosen local path.</summary>
     public Func<string, Task<string?>>? PickFolderHandler { get; set; }
@@ -161,6 +175,7 @@ public partial class ScriptsViewModel : ViewModelBase
             UpdateBanner(LoadWarnings.Count);
         OnPropertyChanged(nameof(ChooseSourceSubtitle));
         OnPropertyChanged(nameof(CdkPromptSubtitle));
+        CustomEditor?.RefreshLocalization();
         OnPropertyChanged(nameof(CheckOrUpdateAllButtonText));
     }
 
@@ -203,12 +218,23 @@ public partial class ScriptsViewModel : ViewModelBase
             _catalog[manifest.Id] = manifest;
         }
 
+        _customManifests.Clear();
+        foreach (var custom in _appState.CustomProjects)
+        {
+            if (!string.IsNullOrWhiteSpace(custom.Id) && !_catalog.ContainsKey(custom.Id))
+                _customManifests[custom.Id] = CustomScriptService.CreateManifest(custom);
+        }
+
         // Only projects the user added are shown, in the order they were added.
         foreach (var id in _appState.AddedProjectIds)
         {
             if (_catalog.TryGetValue(id, out var manifest))
             {
                 Scripts.Add(CreateItem(manifest));
+            }
+            else if (_customManifests.TryGetValue(id, out var customManifest))
+            {
+                Scripts.Add(CreateCustomItem(customManifest));
             }
         }
 
@@ -306,6 +332,12 @@ public partial class ScriptsViewModel : ViewModelBase
         _appState.Scripts.TryGetValue(catalogManifest.Id, out var savedState);
         var manifest = ManifestService.CreateEffectiveManifest(
             catalogManifest, savedState?.SourceType, savedState?.LocalDirectory);
+        return AttachItem(new ScriptItemViewModel(manifest, savedState, _paths, _isChildSessionSupportedBySystem, _childSessionMaxResolution));
+    }
+
+    private ScriptItemViewModel CreateCustomItem(ScriptManifest manifest)
+    {
+        _appState.Scripts.TryGetValue(manifest.Id, out var savedState);
         return AttachItem(new ScriptItemViewModel(manifest, savedState, _paths, _isChildSessionSupportedBySystem, _childSessionMaxResolution));
     }
 
@@ -414,6 +446,7 @@ public partial class ScriptsViewModel : ViewModelBase
 
     private void ResetAddDialog()
     {
+        CustomEditor = null;
         IsCdkPromptOpen = false;
         SelectedProject = null;
         SourceOptions.Clear();
@@ -669,6 +702,12 @@ public partial class ScriptsViewModel : ViewModelBase
     {
         if (item is null || !item.CanRemove || ConfirmHandler is null) return;
 
+        if (item.IsCustom)
+        {
+            await RemoveCustomScriptAsync(item);
+            return;
+        }
+
         var installDir = item.InstallDirectory;
         // A git clone is the user's source code: uninstalling only removes it from the list.
         var hasFiles = !item.UsesGit && Directory.Exists(installDir) && Directory.EnumerateFileSystemEntries(installDir).Any();
@@ -768,7 +807,7 @@ public partial class ScriptsViewModel : ViewModelBase
         IsBusyAll = true;
         try
         {
-            foreach (var script in Scripts.ToList())
+            foreach (var script in Scripts.Where(s => !s.IsCustom).ToList())
             {
                 await CheckUpdateHandler(script);
             }
