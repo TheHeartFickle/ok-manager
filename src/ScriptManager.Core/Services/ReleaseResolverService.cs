@@ -135,15 +135,28 @@ public sealed class ReleaseResolverService
     public async Task<ReleaseInfo?> TryCheckIncrementalReleaseAsync(
         ScriptManifest manifest,
         string? installedVersion,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        ReleaseInfo? knownRelease = null)
     {
-        if (manifest.Source.Type != DownloadSourceType.MirrorChyan || string.IsNullOrWhiteSpace(installedVersion))
+        if (string.IsNullOrWhiteSpace(installedVersion))
+            return null;
+
+        var effectiveManifest = manifest.Source.Type == DownloadSourceType.Local && knownRelease is not null
+            ? CreateInstallManifest(manifest, knownRelease)
+            : manifest;
+
+        if (effectiveManifest.Source.Type != DownloadSourceType.MirrorChyan)
             return null;
 
         try
         {
-            var release = await _mirrorChyan.CheckLatestReleaseAsync(manifest, installedVersion, cancellationToken).ConfigureAwait(false);
-            return release.IsIncremental ? release : null;
+            var release = await _mirrorChyan.CheckLatestReleaseAsync(effectiveManifest, installedVersion, cancellationToken).ConfigureAwait(false);
+            if (!release.IsIncremental)
+                return null;
+
+            if (manifest.Source.Type == DownloadSourceType.Local)
+                release.ResolvedSource = effectiveManifest.Source;
+            return release;
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {

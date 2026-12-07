@@ -226,6 +226,57 @@ public sealed class EmulatorTests : IDisposable
         Assert.Contains(cli.Invocations, c => c == "quit --index 0");
     }
 
+    [Fact]
+    public async Task StartMuMuInstance_WithHideWindow_CallsHideWindowAfterOnline()
+    {
+        var cli = new FakeCliRunner();
+        var startedFlag = false;
+        cli.Handler = (_, args) =>
+        {
+            var joined = string.Join(' ', args);
+            if (joined == "info -v 0")
+            {
+                var flag = startedFlag ? "true" : "false";
+                return new ProcessResult(0, $$"""
+                    {
+                      "0": {
+                        "index": 0,
+                        "name": "MuMu",
+                        "is_android_started": {{flag}},
+                        "is_process_started": {{flag}},
+                        "adb_host_ip": "127.0.0.1",
+                        "adb_port": 16384
+                      }
+                    }
+                    """, string.Empty);
+            }
+            if (joined == "control -v 0 launch")
+            {
+                startedFlag = true;
+                return new ProcessResult(0, string.Empty, string.Empty);
+            }
+            if (joined == "control -v 0 hide_window")
+            {
+                return new ProcessResult(0, string.Empty, string.Empty);
+            }
+            return new ProcessResult(1, string.Empty, "unexpected: " + joined);
+        };
+
+        var service = new EmulatorManagerService(
+            new EmulatorDiscoveryService(),
+            cliRunner: cli,
+            operationTimeout: TimeSpan.FromSeconds(5),
+            pollInterval: TimeSpan.FromMilliseconds(10));
+
+        var instance = new EmulatorInstanceInfo(
+            "mumu-1", EmulatorType.MuMu, "MuMu模拟器", @"C:\MuMu\shell\MuMuManager.exe",
+            "0", "MuMu", EmulatorInstanceStatus.Offline, "127.0.0.1:16384");
+
+        var started = await service.StartInstanceAsync(instance, hideWindow: true);
+        Assert.Equal(EmulatorInstanceStatus.Online, started.Status);
+        Assert.Contains(cli.Invocations, c => c == "control -v 0 hide_window");
+    }
+
     private sealed class FakeCliRunner : IEmulatorCliRunner
     {
         public List<string> Invocations { get; } = [];

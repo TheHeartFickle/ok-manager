@@ -50,6 +50,23 @@ public sealed class AppUpdateTests : IDisposable
         Assert.Equal(expected, Math.Sign(AppUpdateService.CompareVersions(a, b)));
     }
 
+    [Theory]
+    [InlineData("2.6.2", "2.3.3", false)]
+    [InlineData("v2.6.2", "2.3.3", false)]
+    [InlineData("2.3.3", "2.6.2", true)]
+    [InlineData("2.6.2", "v2.6.2", false)]
+    [InlineData("1.2.3-beta.1", "1.2.3", true)]
+    [InlineData("1.2.3", "1.2.3-beta.1", false)]
+    [InlineData(null, "1.0.0", true)]
+    [InlineData("", "1.0.0", true)]
+    [InlineData("1.0.0", null, false)]
+    [InlineData("abc1234", "def5678", true)]
+    [InlineData("abc1234", "abc1234", false)]
+    public void IsUpdateAvailable_DoesNotOfferDowngrades(string? installed, string? latest, bool expected)
+    {
+        Assert.Equal(expected, AppUpdateService.IsUpdateAvailable(installed, latest));
+    }
+
     [Fact]
     public void ApplyUpdate_ReplacesAddsAndRemovesFiles_AndKeepsUserData()
     {

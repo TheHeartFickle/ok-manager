@@ -12,14 +12,17 @@ public sealed partial class EmulatorInstanceItemViewModel : ViewModelBase
 {
     private readonly EmulatorManagerService _manager;
     private readonly Action<string>? _setStatusBar;
+    private readonly Func<bool>? _shouldAutoHideWindow;
 
     public EmulatorInstanceItemViewModel(
         EmulatorInstanceInfo info,
         EmulatorManagerService manager,
-        Action<string>? setStatusBar = null)
+        Action<string>? setStatusBar = null,
+        Func<bool>? shouldAutoHideWindow = null)
     {
         _manager = manager;
         _setStatusBar = setStatusBar;
+        _shouldAutoHideWindow = shouldAutoHideWindow;
         Info = info;
         _name = info.Name;
         _adbAddress = info.AdbAddress;
@@ -111,7 +114,8 @@ public sealed partial class EmulatorInstanceItemViewModel : ViewModelBase
         {
             var updated = await _manager.StartInstanceAsync(
                 Info,
-                status => Dispatcher.UIThread.Post(() => Status = status));
+                status => Dispatcher.UIThread.Post(() => Status = status),
+                hideWindow: _shouldAutoHideWindow?.Invoke() ?? false);
             Info = updated;
             Name = updated.Name;
             AdbAddress = updated.AdbAddress;
@@ -167,14 +171,50 @@ public sealed partial class EmulatorInstanceItemViewModel : ViewModelBase
 public sealed partial class EmulatorViewModel : ViewModelBase
 {
     private readonly EmulatorManagerService _manager;
+    private readonly StateStoreService? _stateStore;
+    private readonly AppState? _appState;
     private readonly Action<string>? _setStatusBar;
     private bool _hasScanned;
+    private bool _suppressStateSave;
 
-    public EmulatorViewModel(EmulatorManagerService manager, Action<string>? setStatusBar = null)
+    public EmulatorViewModel(
+        EmulatorManagerService manager,
+        Action<string>? setStatusBar = null,
+        StateStoreService? stateStore = null,
+        AppState? appState = null)
     {
         _manager = manager;
         _setStatusBar = setStatusBar;
+        _stateStore = stateStore;
+        _appState = appState;
         _statusMessage = Loc.Get("Emulator_InitialStatus");
+        _autoHideEmulatorWindow = appState?.AutoHideEmulatorWindow ?? false;
+    }
+
+    [ObservableProperty]
+    private bool _autoHideEmulatorWindow;
+
+    partial void OnAutoHideEmulatorWindowChanged(bool value)
+    {
+        if (_suppressStateSave || _appState is null || _stateStore is null)
+            return;
+        _appState.AutoHideEmulatorWindow = value;
+        _ = _stateStore.SaveAsync(_appState);
+    }
+
+    public void ApplyLoadedState()
+    {
+        if (_appState is null)
+            return;
+        _suppressStateSave = true;
+        try
+        {
+            AutoHideEmulatorWindow = _appState.AutoHideEmulatorWindow;
+        }
+        finally
+        {
+            _suppressStateSave = false;
+        }
     }
 
     public ObservableCollection<EmulatorInstanceItemViewModel> Instances { get; } = new();
@@ -252,7 +292,7 @@ public sealed partial class EmulatorViewModel : ViewModelBase
                 }
                 else
                 {
-                    Instances.Add(new EmulatorInstanceItemViewModel(info, _manager, _setStatusBar));
+                    Instances.Add(new EmulatorInstanceItemViewModel(info, _manager, _setStatusBar, () => AutoHideEmulatorWindow));
                 }
             }
 

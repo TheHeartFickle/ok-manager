@@ -214,7 +214,8 @@ public sealed partial class EmulatorManagerService
     public async Task<EmulatorInstanceInfo> StartInstanceAsync(
         EmulatorInstanceInfo instance,
         Action<EmulatorInstanceStatus>? onStatusChanged = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        bool hideWindow = false)
     {
         var emu = new DetectedEmulator(instance.EmulatorId, instance.Type, instance.BrandName, instance.ManagerPath);
         if (!emu.SupportsInstanceControl)
@@ -263,6 +264,10 @@ public sealed partial class EmulatorManagerService
                     if (polled.Status == EmulatorInstanceStatus.Online)
                     {
                         _logHub?.LogInfo(LogScriptId, $"{instance.BrandName} 实例 #{instance.Index}（{polled.Name}）已启动（ADB: {polled.AdbAddress}）。", LogSource);
+                        if (hideWindow)
+                        {
+                            await TryHideInstanceWindowAsync(polled, ct).ConfigureAwait(false);
+                        }
                         return polled;
                     }
                 }
@@ -275,6 +280,43 @@ public sealed partial class EmulatorManagerService
         }
 
         throw new TimeoutException($"等待 {instance.BrandName} 实例 #{instance.Index} 启动超时（当前状态: {last.Status}）。");
+    }
+
+    /// <summary>
+    /// Best-effort hides an emulator instance's GUI window without stopping Android or ADB.
+    /// Currently supported for MuMu 12 via <c>MuMuManager.exe control -v &lt;index&gt; hide_window</c>.
+    /// </summary>
+    public async Task<bool> TryHideInstanceWindowAsync(
+        EmulatorInstanceInfo instance,
+        CancellationToken ct = default)
+    {
+        if (instance.Type != EmulatorType.MuMu)
+            return false;
+
+        var emu = new DetectedEmulator(instance.EmulatorId, instance.Type, instance.BrandName, instance.ManagerPath);
+        if (!emu.SupportsInstanceControl)
+            return false;
+
+        try
+        {
+            var result = await RunManagerAsync(emu, ["control", "-v", instance.Index, "hide_window"], ct).ConfigureAwait(false);
+            if (result.ExitCode == 0)
+            {
+                _logHub?.LogInfo(LogScriptId, $"已隐藏 {instance.BrandName} 实例 #{instance.Index}（{instance.Name}）窗口。", LogSource);
+                return true;
+            }
+
+            var detail = string.IsNullOrWhiteSpace(result.CombinedOutput)
+                ? $"退出码 {result.ExitCode}"
+                : result.CombinedOutput;
+            _logHub?.LogWarning(LogScriptId, $"隐藏 {instance.BrandName} #{instance.Index} 窗口失败: {detail}", LogSource);
+            return false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logHub?.LogWarning(LogScriptId, $"隐藏 {instance.BrandName} #{instance.Index} 窗口失败: {ex.Message}", LogSource);
+            return false;
+        }
     }
 
     public async Task<EmulatorInstanceInfo> StopInstanceAsync(

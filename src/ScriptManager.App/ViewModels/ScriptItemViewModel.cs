@@ -553,7 +553,7 @@ public partial class ScriptItemViewModel : ViewModelBase
 
     public bool HasUpdate =>
         LatestRelease is not null &&
-        (!IsInstalled || !string.Equals(NormalizeVersion(InstalledVersion), NormalizeVersion(LatestRelease.Version), StringComparison.OrdinalIgnoreCase));
+        (!IsInstalled || AppUpdateService.IsUpdateAvailable(InstalledVersion, LatestRelease.Version));
 
     public string VersionDisplay
     {

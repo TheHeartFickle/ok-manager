@@ -319,7 +319,9 @@ internal static partial class Translations
         ["Emulator_Title"] = "模拟器管理",
         ["Emulator_ScanRefresh"] = "扫描刷新",
         ["Emulator_InstancesTitle"] = "模拟器实例",
-        ["Emulator_EmptyHint"] = "未检测到模拟器实例。安装 MuMu 模拟器或雷电模拟器后点击右上角「扫描刷新」。",
+        ["Emulator_EmptyHint"] = "未检测到模拟器实例。安装 MuMu 模拟器或雷电模拟器后点击右上角「扫描刷新」。",
+        ["Emulator_AutoHideWindow"] = "启动模拟器后自动隐藏窗口",
+        ["Emulator_AutoHideWindowDesc"] = "目前支持 MuMu 模拟器 12。启用后，由 OK-Manager 启动的模拟器会自动隐藏窗口到后台，不影响 ADB 截图与脚本运行。",
         ["Emulator_ResolutionPrefix"] = "分辨率: ",
         ["Emulator_StatusOnline"] = "运行中",
         ["Emulator_StatusStarting"] = "启动中...",

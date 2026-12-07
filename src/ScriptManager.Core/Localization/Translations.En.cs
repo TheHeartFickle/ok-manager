@@ -319,7 +319,9 @@ internal static partial class Translations
         ["Emulator_Title"] = "Emulator Manager",
         ["Emulator_ScanRefresh"] = "Scan & Refresh",
         ["Emulator_InstancesTitle"] = "Emulator Instances",
-        ["Emulator_EmptyHint"] = "No emulator instances detected. Install MuMu Player or LDPlayer and click \"Scan & Refresh\".",
+        ["Emulator_EmptyHint"] = "No emulator instances detected. Install MuMu Player or LDPlayer and click \"Scan & Refresh\".",
+        ["Emulator_AutoHideWindow"] = "Hide emulator window after launch",
+        ["Emulator_AutoHideWindowDesc"] = "Currently supported for MuMu Player 12. Hides the emulator window in the background after OK-Manager starts it without affecting ADB automation.",
         ["Emulator_ResolutionPrefix"] = "Resolution: ",
         ["Emulator_StatusOnline"] = "Running",
         ["Emulator_StatusStarting"] = "Starting...",

@@ -690,6 +690,29 @@ public sealed class AppUpdateService : IDisposable
         return string.Compare(preA, preB, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Returns true when <paramref name="latestVersion"/> is newer than <paramref name="installedVersion"/>.
+    /// Uses semantic version ordering when both parse (so a newer local install like 2.6.2 is not offered a
+    /// downgrade to 2.3.3), and falls back to string inequality for non-numeric tags such as git commit hashes.
+    /// </summary>
+    public static bool IsUpdateAvailable(string? installedVersion, string? latestVersion)
+    {
+        if (string.IsNullOrWhiteSpace(latestVersion))
+            return false;
+        if (string.IsNullOrWhiteSpace(installedVersion))
+            return true;
+
+        var normInstalled = GitHubReleaseService.NormalizeVersion(installedVersion);
+        var normLatest = GitHubReleaseService.NormalizeVersion(latestVersion);
+        if (string.Equals(normInstalled, normLatest, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (TryParseVersion(installedVersion, out _, out _) && TryParseVersion(latestVersion, out _, out _))
+            return CompareVersions(latestVersion, installedVersion) > 0;
+
+        return true;
+    }
+
     private static bool TryParseVersion(string? raw, out Version version, out string prerelease)
     {
         version = new Version(0, 0, 0);

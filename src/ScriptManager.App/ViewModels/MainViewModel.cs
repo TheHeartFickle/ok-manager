@@ -108,7 +108,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         _emulatorManager = new EmulatorManagerService(_emulatorDiscovery, _logHub);
         _appDiscovery = new InstalledAppDiscoveryService();
         _gameDiscovery = new GameDiscoveryService();
-        EmulatorVm = new EmulatorViewModel(_emulatorManager, msg => StatusBarText = msg);
+        EmulatorVm = new EmulatorViewModel(_emulatorManager, msg => StatusBarText = msg, StateStore, AppState);
         _appUpdateService = new AppUpdateService(Paths, _gitHubReleaseService, _mirrorChyanService);
         SettingsVm = new SettingsViewModel(StateStore, AppState, _appUpdateService);
         _notificationService = new NotificationService(
@@ -208,6 +208,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             SettingsVm.ApplyLoadedState();
             NotificationsVm.ApplyLoadedState();
             ChildSessionVm.ApplyLoadedState();
+            EmulatorVm.ApplyLoadedState();
             SchedulingVm.ApplyLoadedState();
             ScriptsVm.ApplyManifests(manifestResult);
 
@@ -596,7 +597,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 // The incremental release is used for this install only, never kept as LatestRelease.
                 var toInstall = release;
                 if (item.IsInstalled && item.HasUpdate
-                    && await _releaseService.TryCheckIncrementalReleaseAsync(item.Manifest, item.InstalledVersion, ct) is { } incremental
+                    && await _releaseService.TryCheckIncrementalReleaseAsync(item.Manifest, item.InstalledVersion, ct, release) is { } incremental
                     && string.Equals(incremental.TagName, release.TagName, StringComparison.OrdinalIgnoreCase))
                 {
                     _logHub.LogInfo(item.Id, $"使用 Mirror酱 增量更新包：{item.InstalledVersion} → {incremental.TagName}。", "安装器");
@@ -1116,7 +1117,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     current,
                     status => Dispatcher.UIThread.Post(() =>
                         EmulatorVm.UpdateInstanceInfo(current with { Status = status })),
-                    ct);
+                    ct,
+                    hideWindow: AppState.AutoHideEmulatorWindow);
                 startedByUs = true;
                 Dispatcher.UIThread.Post(() => EmulatorVm.UpdateInstanceInfo(current));
             }

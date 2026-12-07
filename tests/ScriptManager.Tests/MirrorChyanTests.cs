@@ -95,6 +95,43 @@ public sealed class MirrorChyanTests
         Assert.Equal("v2.0.0", release.TagName);
     }
 
+    [Fact]
+    public async Task TryCheckIncremental_WorksForLocalManifestResolvedToMirrorChyan()
+    {
+        const string body = """
+            {"code":0,"msg":"success","data":{"version_name":"v2.0.0","url":"https://example.invalid/inc.7z",
+             "channel":"stable","filesize":10,"update_type":"incremental"}}
+            """;
+        using var http = new HttpClient(new StubHandler(body));
+        using var mirror = new MirrorChyanService(() => "cdk", http);
+        using var github = new GitHubReleaseService();
+        var paths = new AppPaths(Path.GetTempPath());
+        var logs = new LogHubService(paths);
+        var resolver = new ReleaseResolverService(github, mirror, new GitCheckoutService(logs), new PyAppifyUpdateService(logs), paths);
+
+        var mirrorSource = OkwwManifest().Source;
+        var localManifest = new ScriptManifest
+        {
+            Id = "okww",
+            Name = "OK-WW",
+            Executable = "ok-ww.cmd",
+            Source = new DownloadSource { Type = DownloadSourceType.Local },
+            Sources = [mirrorSource]
+        };
+        var knownRelease = new ReleaseInfo
+        {
+            TagName = "v2.0.0",
+            Version = "2.0.0",
+            ResolvedSource = mirrorSource
+        };
+
+        var incremental = await resolver.TryCheckIncrementalReleaseAsync(localManifest, "v1.0.0", knownRelease: knownRelease);
+
+        Assert.NotNull(incremental);
+        Assert.True(incremental!.IsIncremental);
+        Assert.Equal(DownloadSourceType.MirrorChyan, incremental.ResolvedSource?.Type);
+    }
+
     /// <summary>
     /// Live check against the real API using the test-only CDK in the git-ignored
     /// mirrorchyan.local.json at the repo root. Does nothing when that file is absent.

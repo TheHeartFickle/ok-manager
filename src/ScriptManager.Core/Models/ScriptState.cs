@@ -136,6 +136,9 @@ public sealed class AppState
     /// </summary>
     public string? MirrorChyanCdk { get; set; }
 
+    /// <summary>Hide the emulator window after OK-Manager launches it (currently MuMu 12).</summary>
+    public bool AutoHideEmulatorWindow { get; set; }
+
     /// <summary>Push channels and when to notify after runs.</summary>
     public NotificationSettings Notification { get; set; } = new();
 
@@ -162,6 +165,7 @@ public sealed class AppState
         DailyResetHour = Math.Clamp(source.DailyResetHour, 0, 23);
         LastRunVersion = source.LastRunVersion;
         MirrorChyanCdk = source.MirrorChyanCdk;
+        AutoHideEmulatorWindow = source.AutoHideEmulatorWindow;
         Notification = source.Notification?.Clone() ?? new NotificationSettings();
 
         Scripts.Clear();

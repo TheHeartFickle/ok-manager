@@ -22,6 +22,17 @@
                 </StackPanel>
             </Grid>
 
+            <!-- 模拟器启动设置 -->
+            <Border Classes="card">
+                <StackPanel Spacing="4">
+                    <CheckBox Content="{Binding [Emulator_AutoHideWindow], Source={x:Static loc:Loc.Instance}}"
+                              IsChecked="{Binding AutoHideEmulatorWindow}" />
+                    <TextBlock Text="{Binding [Emulator_AutoHideWindowDesc], Source={x:Static loc:Loc.Instance}}"
+                               Classes="muted"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <!-- 模拟器实例列表 -->
             <Border Classes="card">
                 <StackPanel Spacing="10">
