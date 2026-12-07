@@ -25,31 +25,18 @@ sealed class Program
                 args.Length >= 3 &&
                 uint.TryParse(args[1], out var sessionId))
             {
+                return RunLaunchChildAgent(sessionId, args[2]) ? 0 : 1;
+            }
+
+            if (string.Equals(args[0], "--launch-child-agent-service", StringComparison.OrdinalIgnoreCase) &&
+                args.Length >= 4 &&
+                uint.TryParse(args[1], out var svcSessionId))
+            {
                 var pipeName = args[2];
-                var paths = new AppPaths();
-                (bool Success, int Pid, string Message) result = (false, 0, "尚未尝试启动。");
-                var deadline = DateTimeOffset.UtcNow.AddSeconds(12);
-                while (DateTimeOffset.UtcNow < deadline)
-                {
-                    result = ChildSessionProcessLauncher.LaunchInSession(
-                        sessionId,
-                        paths.AgentExecutablePath,
-                        $"--pipe \"{pipeName}\"");
-                    if (result.Success)
-                        break;
-                    System.Threading.Thread.Sleep(400);
-                }
-                try
-                {
-                    paths.EnsureDirectoriesExist();
-                    using var logs = new LogHubService(paths);
-                    if (result.Success)
-                        logs.LogInfo("child-session", $"[SYSTEM启动器] {result.Message}", "子会话");
-                    else
-                        logs.LogError("child-session", $"[SYSTEM启动器] 启动失败: {result.Message}", "子会话");
-                }
-                catch { }
-                return result.Success ? 0 : 1;
+                var serviceName = args[3];
+                return ChildSessionProcessLauncher.RunOneShotServiceEntry(
+                    serviceName,
+                    () => RunLaunchChildAgent(svcSessionId, pipeName));
             }
         }
 
@@ -150,5 +137,33 @@ sealed class Program
         {
             return false;
         }
+    }
+
+    private static bool RunLaunchChildAgent(uint sessionId, string pipeName)
+    {
+        var paths = new AppPaths();
+        (bool Success, int Pid, string Message) result = (false, 0, "尚未尝试启动。");
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(12);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            result = ChildSessionProcessLauncher.LaunchInSession(
+                sessionId,
+                paths.AgentExecutablePath,
+                $"--pipe \"{pipeName}\"");
+            if (result.Success)
+                break;
+            System.Threading.Thread.Sleep(400);
+        }
+        try
+        {
+            paths.EnsureDirectoriesExist();
+            using var logs = new LogHubService(paths);
+            if (result.Success)
+                logs.LogInfo("child-session", $"[SYSTEM启动器] {result.Message}", "子会话");
+            else
+                logs.LogError("child-session", $"[SYSTEM启动器] 启动失败: {result.Message}", "子会话");
+        }
+        catch { }
+        return result.Success;
     }
 }

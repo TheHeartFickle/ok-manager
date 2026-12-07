@@ -308,11 +308,26 @@ public static class ChildSessionProcessLauncher
 
         if (ChildSessionEnvironmentService.IsAdministrator())
         {
-            return await LaunchViaOneShotSystemTaskAsync(
+            var taskResult = await LaunchViaOneShotSystemTaskAsync(
                 targetSessionId,
                 pipeName,
                 currentAppExePath,
                 cancellationToken).ConfigureAwait(false);
+            if (taskResult.Success)
+                return taskResult;
+
+            // Task Scheduler can fail with E_FAIL ("未指定的错误") on some Windows 11 26H2
+            // systems or when the Schedule service / task store is broken (#19). Fall back to
+            // a temporary one-shot LocalSystem Windows Service via SCM.
+            var serviceResult = await LaunchViaOneShotServiceAsync(
+                targetSessionId,
+                pipeName,
+                currentAppExePath,
+                cancellationToken).ConfigureAwait(false);
+            if (serviceResult.Success)
+                return serviceResult;
+
+            return (false, $"{taskResult.Message}；备选临时系统服务也启动失败: {serviceResult.Message}");
         }
 
         var psi = new ProcessStartInfo
@@ -395,7 +410,13 @@ public static class ChildSessionProcessLauncher
                 cancellationToken).ConfigureAwait(false);
             if (createCode != 0)
             {
-                return (false, $"创建一次性系统计划任务失败（退出码 {createCode}）: {createOut}");
+                // Some Windows builds fail /XML import with E_FAIL ("未指定的错误"); retry with CLI flags.
+                var cliArgs = BuildSchtasksCliCreateArguments(taskName, currentAppExePath, targetSessionId, pipeName);
+                var (cliCode, cliOut) = await RunSchtasksAsync(cliArgs, cancellationToken).ConfigureAwait(false);
+                if (cliCode != 0)
+                {
+                    return (false, $"创建一次性系统计划任务失败（退出码 {createCode}）: {createOut}");
+                }
             }
 
             var (runCode, runOut) = await RunSchtasksAsync(
@@ -444,6 +465,148 @@ public static class ChildSessionProcessLauncher
         await proc.WaitForExitAsync(ct).ConfigureAwait(false);
         var output = (await stdoutTask.ConfigureAwait(false) + " " + await stderrTask.ConfigureAwait(false)).Trim();
         return (proc.ExitCode, output);
+    }
+
+    public static string BuildSchtasksCliCreateArguments(
+        string taskName,
+        string currentAppExePath,
+        uint targetSessionId,
+        string pipeName)
+    {
+        var taskRun = $"\\\"{currentAppExePath}\\\" --launch-child-agent {targetSessionId} {pipeName}";
+        return $"/Create /TN \"{taskName}\" /TR \"{taskRun}\" /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /F";
+    }
+
+    public static string BuildOneShotServiceBinaryPath(
+        string currentAppExePath,
+        uint targetSessionId,
+        string pipeName,
+        string serviceName)
+        => $"\"{currentAppExePath}\" --launch-child-agent-service {targetSessionId} \"{pipeName}\" \"{serviceName}\"";
+
+    private static Task<(bool Success, string Message)> LaunchViaOneShotServiceAsync(
+        uint targetSessionId,
+        string pipeName,
+        string currentAppExePath,
+        CancellationToken cancellationToken)
+    {
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var serviceName = $"OKManagerChildAgent_{Guid.NewGuid():N}";
+            var binaryPath = BuildOneShotServiceBinaryPath(currentAppExePath, targetSessionId, pipeName, serviceName);
+
+            IntPtr scm = OpenSCManagerW(null, null, SC_MANAGER_CREATE_SERVICE);
+            if (scm == IntPtr.Zero)
+            {
+                var err = Marshal.GetLastWin32Error();
+                return (false, $"OpenSCManager 失败（错误码 {err}: {new Win32Exception(err).Message}）");
+            }
+
+            IntPtr svc = IntPtr.Zero;
+            try
+            {
+                svc = CreateServiceW(
+                    scm,
+                    serviceName,
+                    serviceName,
+                    SERVICE_ALL_ACCESS,
+                    SERVICE_WIN32_OWN_PROCESS,
+                    SERVICE_DEMAND_START,
+                    SERVICE_ERROR_IGNORE,
+                    binaryPath,
+                    null,
+                    IntPtr.Zero,
+                    null,
+                    null,
+                    null);
+                if (svc == IntPtr.Zero)
+                {
+                    var err = Marshal.GetLastWin32Error();
+                    return (false, $"CreateService 失败（错误码 {err}: {new Win32Exception(err).Message}）");
+                }
+
+                if (!StartServiceW(svc, 0, IntPtr.Zero))
+                {
+                    var err = Marshal.GetLastWin32Error();
+                    return (false, $"StartService 失败（错误码 {err}: {new Win32Exception(err).Message}）");
+                }
+
+                return (true, $"已通过一次性系统服务在子会话 #{targetSessionId} 中启动管理员代理。");
+            }
+            finally
+            {
+                if (svc != IntPtr.Zero)
+                {
+                    DeleteService(svc);
+                    CloseServiceHandle(svc);
+                }
+                CloseServiceHandle(scm);
+            }
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Entry point for the temporary one-shot LocalSystem service (<c>--launch-child-agent-service</c>).
+    /// Reports RUNNING to SCM, runs <paramref name="work"/>, then reports STOPPED cleanly.
+    /// </summary>
+    public static int RunOneShotServiceEntry(string serviceName, Func<bool> work)
+    {
+        var succeeded = false;
+        ServiceCtrlHandlerProc ctrlHandler = _ => { };
+        ServiceMainProc serviceMain = (_, _) =>
+        {
+            var statusHandle = RegisterServiceCtrlHandlerW(serviceName, ctrlHandler);
+            var status = new SERVICE_STATUS
+            {
+                dwServiceType = SERVICE_WIN32_OWN_PROCESS,
+                dwCurrentState = SERVICE_RUNNING,
+                dwControlsAccepted = 0,
+                dwWin32ExitCode = 0
+            };
+            if (statusHandle != IntPtr.Zero)
+                SetServiceStatus(statusHandle, ref status);
+
+            try
+            {
+                succeeded = work();
+            }
+            catch
+            {
+                succeeded = false;
+            }
+            finally
+            {
+                status.dwCurrentState = SERVICE_STOPPED;
+                status.dwWin32ExitCode = succeeded ? 0u : 1u;
+                if (statusHandle != IntPtr.Zero)
+                    SetServiceStatus(statusHandle, ref status);
+            }
+        };
+
+        var namePtr = Marshal.StringToHGlobalUni(serviceName);
+        try
+        {
+            var table = new[]
+            {
+                new SERVICE_TABLE_ENTRYW { lpServiceName = namePtr, lpServiceProc = serviceMain },
+                new SERVICE_TABLE_ENTRYW { lpServiceName = IntPtr.Zero, lpServiceProc = null }
+            };
+
+            if (!StartServiceCtrlDispatcherW(table))
+            {
+                // If invoked directly outside SCM, still execute the launch work.
+                return work() ? 0 : 1;
+            }
+
+            GC.KeepAlive(serviceMain);
+            GC.KeepAlive(ctrlHandler);
+            return succeeded ? 0 : 1;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(namePtr);
+        }
     }
 
     private static List<int> FindInteractiveProcessesInSession(uint sessionId)
@@ -608,4 +771,76 @@ public static class ChildSessionProcessLauncher
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(IntPtr hObject);
+
+    private const uint SC_MANAGER_CREATE_SERVICE = 0x0002;
+    private const uint SERVICE_ALL_ACCESS = 0xF01FF;
+    private const uint SERVICE_WIN32_OWN_PROCESS = 0x00000010;
+    private const uint SERVICE_DEMAND_START = 0x00000003;
+    private const uint SERVICE_ERROR_IGNORE = 0x00000000;
+    private const uint SERVICE_STOPPED = 0x00000001;
+    private const uint SERVICE_RUNNING = 0x00000004;
+
+    private delegate void ServiceMainProc(uint dwNumServicesArgs, IntPtr lpServiceArgVectors);
+    private delegate void ServiceCtrlHandlerProc(uint dwControl);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SERVICE_TABLE_ENTRYW
+    {
+        public IntPtr lpServiceName;
+        public ServiceMainProc? lpServiceProc;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SERVICE_STATUS
+    {
+        public uint dwServiceType;
+        public uint dwCurrentState;
+        public uint dwControlsAccepted;
+        public uint dwWin32ExitCode;
+        public uint dwServiceSpecificExitCode;
+        public uint dwCheckPoint;
+        public uint dwWaitHint;
+    }
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr OpenSCManagerW(string? lpMachineName, string? lpDatabaseName, uint dwDesiredAccess);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateServiceW(
+        IntPtr hSCManager,
+        string lpServiceName,
+        string lpDisplayName,
+        uint dwDesiredAccess,
+        uint dwServiceType,
+        uint dwStartType,
+        uint dwErrorControl,
+        string lpBinaryPathName,
+        string? lpLoadOrderGroup,
+        IntPtr lpdwTagId,
+        string? lpDependencies,
+        string? lpServiceStartName,
+        string? lpPassword);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool StartServiceW(IntPtr hService, uint dwNumServiceArgs, IntPtr lpServiceArgVectors);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeleteService(IntPtr hService);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseServiceHandle(IntPtr hSCObject);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool StartServiceCtrlDispatcherW(SERVICE_TABLE_ENTRYW[] lpServiceStartTable);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr RegisterServiceCtrlHandlerW(string lpServiceName, ServiceCtrlHandlerProc lpHandlerProc);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetServiceStatus(IntPtr hServiceStatus, ref SERVICE_STATUS lpServiceStatus);
 }

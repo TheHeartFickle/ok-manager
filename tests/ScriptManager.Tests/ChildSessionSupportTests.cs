@@ -219,4 +219,35 @@ public sealed class ChildSessionSupportTests
         var (_, userName) = RdpChildSessionHost.ResolveCurrentRdpUser();
         Assert.False(string.IsNullOrWhiteSpace(userName));
     }
+
+    [Fact]
+    public void BuildSchtasksCliCreateArguments_FormatsSystemTaskWithoutXml()
+    {
+        var args = ChildSessionProcessLauncher.BuildSchtasksCliCreateArguments(
+            "OKManager_ChildAgent_abc",
+            @"C:\Program Files\OK-Manager\OK-Manager.exe",
+            6,
+            "OKManager.ChildAgent.123");
+
+        Assert.Contains("/Create", args);
+        Assert.Contains("/TN \"OKManager_ChildAgent_abc\"", args);
+        Assert.Contains("/RU SYSTEM", args);
+        Assert.Contains("/RL HIGHEST", args);
+        Assert.Contains("--launch-child-agent 6 OKManager.ChildAgent.123", args);
+        Assert.DoesNotContain("/XML", args);
+    }
+
+    [Fact]
+    public void BuildOneShotServiceBinaryPath_QuotesExePipeAndServiceName()
+    {
+        var binPath = ChildSessionProcessLauncher.BuildOneShotServiceBinaryPath(
+            @"C:\Program Files\OK-Manager\OK-Manager.exe",
+            6,
+            "OKManager.ChildAgent.123",
+            "OKManagerChildAgent_abc");
+
+        Assert.Equal(
+            "\"C:\\Program Files\\OK-Manager\\OK-Manager.exe\" --launch-child-agent-service 6 \"OKManager.ChildAgent.123\" \"OKManagerChildAgent_abc\"",
+            binPath);
+    }
 }
