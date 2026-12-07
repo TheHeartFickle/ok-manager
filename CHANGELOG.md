@@ -3,6 +3,12 @@
 Each release has a `## vX.Y.Z (YYYY-MM-DD)` section. The release workflow copies the section of the
 tagged version into the GitHub release notes, and OK-Manager shows it as the update notes.
 
+## v0.1.25 (2026-12-07)
+- MAA can now run on the Arknights PC client, in a Child Session or on the main desktop (tick it under the project's run targets). OK-Manager finds Arknights.exe installed by the Hypergryph Launcher and fills it into MAA's startup settings so MAA opens the game; emulator runs are unchanged.
+- When a run cannot sign in to the Child Session because the Windows account has no password, OK-Manager now asks right away to allow passwordless sign-in and continues the run, instead of failing with a warning.
+- Added a "View Child Session" button to the run queue bar while the Child Session is connected.
+- Run Report and Uninstall are now shown directly on the project card instead of in a "⋯" menu.
+
 ## v0.1.24 (2026-12-07)
 - Added MaaEnd (Arknights: Endfield, with MirrorChyan and GitHub sources) and Whimbox (Infinity Nikki). GitHub update checks now look back through recent releases when the latest release does not contain a matching package.
 - Added an option on the Emulators tab to automatically hide MuMu Player 12 windows in the background after OK-Manager launches them.
