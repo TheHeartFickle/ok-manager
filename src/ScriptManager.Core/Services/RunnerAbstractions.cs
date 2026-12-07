@@ -87,8 +87,8 @@ public static class ProcessJobExtensions
 }
 
 /// <summary>
-/// Long-lived background servers that scripts start on demand and never stop, such as the adb
-/// server (ALAS, MAA, M9A and NKAS start it to reach the emulator). Waiting for them would keep a
+/// Long-lived background services and IME helpers that scripts (or injected input methods) start on
+/// demand and never stop, such as the adb server or SogouCloud.exe. Waiting for them would keep a
 /// run going forever after the script itself exited; they are left running instead, since other
 /// tools on the PC may be using them.
 /// </summary>
@@ -96,9 +96,26 @@ public static class BackgroundServiceProcesses
 {
     private static readonly HashSet<string> Names = new(StringComparer.OrdinalIgnoreCase)
     {
-        "adb.exe",        // Android platform-tools, adbutils, LDPlayer
-        "nox_adb.exe",    // Nox
-        "HD-Adb.exe",     // BlueStacks
+        "adb.exe",             // Android platform-tools, adbutils, LDPlayer
+        "nox_adb.exe",         // Nox
+        "HD-Adb.exe",          // BlueStacks
+        "SogouCloud.exe",      // Sogou Pinyin IME cloud helper
+        "SGTool.exe",          // Sogou Pinyin IME tool
+        "SGPicFaceTip.exe",    // Sogou Pinyin IME tip
+        "SogouComMgr.exe",     // Sogou Pinyin IME manager
+        "QQPYCloud.exe",       // QQ Pinyin IME cloud helper
+        "QQPYUserCenter.exe",  // QQ Pinyin IME user center
+        "BaiduPinyin.exe",     // Baidu IME
+        "BaiduIME.exe",        // Baidu IME
+        "WeType.exe",          // WeChat IME
+        "WeTypeRenderer.exe",  // WeChat IME renderer
+        "WeTypeUpdate.exe",    // WeChat IME updater
+        "iFlyIME.exe",         // iFlytek IME
+        "iFlyVoice.exe",       // iFlytek IME voice helper
+        "ctfmon.exe",          // Windows Text Services Framework
+        "ChsIME.exe",          // Windows Simplified Chinese IME
+        "ChtIME.exe",          // Windows Traditional Chinese IME
+        "TextInputHost.exe",   // Windows Text Input Host
     };
 
     public static bool IsBackgroundService(string? executablePath)

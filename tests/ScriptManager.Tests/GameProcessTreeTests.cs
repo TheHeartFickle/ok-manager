@@ -139,10 +139,26 @@ public class GameProcessTreeTests
         Assert.Empty(reported);
     }
 
+    [Fact]
+    public async Task Wait_does_not_wait_for_ime_helper_spawned_inside_script_job()
+    {
+        // Sogou IME injects into GUI scripts (e.g. BetterGI) and spawns SogouCloud.exe inside the Job Object.
+        var job = new FakeJob(new[] { P(34252, 33376, @"C:\Program Files (x86)\SogouInput\SogouCloud.exe") });
+        var reported = new List<IReadOnlyList<JobProcessInfo>>();
+
+        var left = await job.WaitForScriptProcessesExitAsync(new GameProcessTracker("YuanShen.exe"), reported.Add, CancellationToken.None)
+            .WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(new[] { 34252 }, left.Select(p => p.Id));
+        Assert.Empty(reported);
+    }
+
     [Theory]
     [InlineData(@"C:\platform-tools\adb.exe", true)]
     [InlineData(@"D:\Nox\bin\nox_adb.exe", true)]
     [InlineData(@"C:\Program Files\BlueStacks_nxt\HD-Adb.exe", true)]
+    [InlineData(@"C:\Program Files (x86)\SogouInput\SogouCloud.exe", true)]
+    [InlineData(@"C:\Windows\System32\ctfmon.exe", true)]
     [InlineData(@"C:\a\python.exe", false)]
     [InlineData(null, false)]
     public void Background_services_are_recognized_by_name(string? path, bool expected)
