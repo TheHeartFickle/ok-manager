@@ -15,6 +15,16 @@
   "homepageUrl": "https://maaend.com/",
   "sources": [
     {
+      "type": "MirrorChyan",
+      "resourceId": "MaaEnd",
+      "channel": "stable",
+      "os": "win",
+      "arch": "x86_64",
+      "packageExtension": ".zip",
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    },
+    {
       "type": "GitHubRelease",
       "repo": "MaaEnd/MaaEnd",
       "assetPattern": "MaaEnd-win-x86_64-*.zip",
