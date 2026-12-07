@@ -2,7 +2,7 @@
   <!-- Single source of the app version. Release builds override it from the git tag:
        dotnet publish -p:Version=1.2.3 (see tools/build-release.ps1). -->
   <PropertyGroup>
-    <Version>0.1.25</Version>
+    <Version>0.1.26</Version>
     <Product>OK-Manager</Product>
     <Company>ok-oldking</Company>
     <Copyright>Copyright © ok-oldking</Copyright>

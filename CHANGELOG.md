@@ -3,6 +3,13 @@
 Each release has a `## vX.Y.Z (YYYY-MM-DD)` section. The release workflow copies the section of the
 tagged version into the GitHub release notes, and OK-Manager shows it as the update notes.
 
+## v0.1.26 (2026-12-07)
+- Added custom scripts: add your own `.exe`, `.bat`, `.cmd`, `.ps1`, or `.py` script as a project and run it in the queue.
+- Fixed PyAppify incremental updates failing when an incomplete `repo` directory or stray file already exists.
+- Ignored IME background helper processes (such as `SogouCloud.exe`) when waiting for script processes to exit, preventing runs from hanging after the script closes.
+- When you cancel the Windows Child Session login prompt during a queue run, remaining Child Session items are now skipped without re-prompting.
+- Kept the Child Session desktop awake while scripts run inside `ChildAgent` to avoid idle screen-lock `Access Denied` errors on window activation and input simulation.
+
 ## v0.1.25 (2026-12-07)
 - MAA can now run on the Arknights PC client, in a Child Session or on the main desktop (tick it under the project's run targets). OK-Manager finds Arknights.exe installed by the Hypergryph Launcher and fills it into MAA's startup settings so MAA opens the game; emulator runs are unchanged.
 - When a run cannot sign in to the Child Session because the Windows account has no password, OK-Manager now asks right away to allow passwordless sign-in and continues the run, instead of failing with a warning.
