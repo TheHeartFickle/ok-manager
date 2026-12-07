@@ -116,6 +116,10 @@ public static class BackgroundServiceProcesses
         "ChsIME.exe",          // Windows Simplified Chinese IME
         "ChtIME.exe",          // Windows Traditional Chinese IME
         "TextInputHost.exe",   // Windows Text Input Host
+        "steam.exe",           // Steam client (cleaned up by SteamChildSessionHandoff after Child Session runs)
+        "steamwebhelper.exe",  // Steam Chromium helper
+        "steamservice.exe",    // Steam client service
+        "GameOverlayUI.exe",   // Steam in-game overlay
     };
 
     public static bool IsBackgroundService(string? executablePath)

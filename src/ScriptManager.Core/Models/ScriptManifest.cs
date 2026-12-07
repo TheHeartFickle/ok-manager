@@ -280,6 +280,12 @@ public sealed class ScriptManifest
     public bool SupportsChildSession { get; set; }
 
     /// <summary>
+    /// Whether the project launches its game through Steam. When running in a Windows Child Session,
+    /// OK-Manager gracefully shuts down main-desktop Steam before the run and restores it silently afterward.
+    /// </summary>
+    public bool UsesSteam { get; set; }
+
+    /// <summary>
     /// For projects that support both desktop and emulator targets: whether the desktop target is selected
     /// before the user picks targets. False for projects mainly run against emulators (MAA).
     /// </summary>

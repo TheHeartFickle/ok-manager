@@ -153,9 +153,11 @@ public sealed class M9aAndNkasTests : IDisposable
         Assert.Equal("AALC_V1.6.2.7z", GitHubReleaseService.SelectBestAsset(assets, sources[1].AssetPattern)!.Name);
 
         // AALC.exe asks for elevation itself and relaunches when it lacks it, which would end the queued
-        // process at once; the game is started through Steam, so it stays on the main desktop.
+        // process at once; the game is started through Steam, so Child Session uses SteamChildSessionHandoff (#13).
         Assert.True(aalc.RequiresAdmin);
-        Assert.False(aalc.SupportsChildSession);
+        Assert.True(aalc.SupportsChildSession);
+        Assert.True(aalc.UsesSteam);
+        Assert.Equal(ExecutionSessionMode.MainDesktop, aalc.DefaultSessionMode);
         Assert.Equal("LimbusCompany.exe", aalc.GameWindow!.Process);
 
         // "start" runs the selected tasks; "--exit 6" closes the game and AALC once they finish.

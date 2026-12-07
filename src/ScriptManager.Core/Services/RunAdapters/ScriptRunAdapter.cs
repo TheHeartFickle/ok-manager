@@ -51,8 +51,11 @@ public interface IScriptRunAdapter
 public sealed class ScriptRunAdapterRegistry
 {
     private readonly Dictionary<ScriptAppAdapter, IScriptRunAdapter> _adapters;
+    private readonly SteamChildSessionHandoff _steamHandoff;
 
-    public ScriptRunAdapterRegistry(IEnumerable<IScriptRunAdapter>? adapters = null)
+    public ScriptRunAdapterRegistry(
+        IEnumerable<IScriptRunAdapter>? adapters = null,
+        SteamChildSessionHandoff? steamHandoff = null)
     {
         var list = adapters ?? new IScriptRunAdapter[]
         {
@@ -61,9 +64,10 @@ public sealed class ScriptRunAdapterRegistry
             new BaahRunAdapter()
         };
         _adapters = list.ToDictionary(a => a.AdapterKind);
+        _steamHandoff = steamHandoff ?? new SteamChildSessionHandoff();
     }
 
-    public Task<PreparedScriptRun> PrepareAsync(
+    public async Task<PreparedScriptRun> PrepareAsync(
         ScriptManifest manifest,
         string installDirectory,
         ExecutionTarget target,
@@ -72,19 +76,45 @@ public sealed class ScriptRunAdapterRegistry
         LogHubService? logs = null,
         CancellationToken cancellationToken = default)
     {
-        if (manifest.AppAdapter != ScriptAppAdapter.None &&
-            _adapters.TryGetValue(manifest.AppAdapter, out var adapter))
+        var steamCleanup = await _steamHandoff.PrepareAsync(manifest, target, logs, cancellationToken)
+            .ConfigureAwait(false);
+
+        try
         {
-            return adapter.PrepareAsync(manifest, installDirectory, target, argumentsOverride, isQueueRun, logs, cancellationToken);
+            PreparedScriptRun prepared;
+            if (manifest.AppAdapter != ScriptAppAdapter.None &&
+                _adapters.TryGetValue(manifest.AppAdapter, out var adapter))
+            {
+                prepared = await adapter.PrepareAsync(manifest, installDirectory, target, argumentsOverride, isQueueRun, logs, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                // Even for generic scripts without an explicit adapter, substitute standard placeholders if present.
+                var expandedArgs = SubstituteTargetPlaceholders(argumentsOverride ?? manifest.Arguments, target);
+                var finalArgs = string.Equals(expandedArgs, manifest.Arguments, StringComparison.Ordinal)
+                    ? argumentsOverride
+                    : expandedArgs;
+
+                prepared = new PreparedScriptRun(manifest, finalArgs);
+            }
+
+            if (steamCleanup is null)
+                return prepared;
+
+            return new PreparedScriptRun(
+                prepared.Manifest,
+                prepared.ArgumentsOverride,
+                () =>
+                {
+                    try { prepared.Dispose(); } finally { steamCleanup(); }
+                });
         }
-
-        // Even for generic scripts without an explicit adapter, substitute standard placeholders if present.
-        var expandedArgs = SubstituteTargetPlaceholders(argumentsOverride ?? manifest.Arguments, target);
-        var finalArgs = string.Equals(expandedArgs, manifest.Arguments, StringComparison.Ordinal)
-            ? argumentsOverride
-            : expandedArgs;
-
-        return Task.FromResult(new PreparedScriptRun(manifest, finalArgs));
+        catch
+        {
+            steamCleanup?.Invoke();
+            throw;
+        }
     }
 
     public static string SubstituteTargetPlaceholders(string? template, ExecutionTarget target)
