@@ -64,6 +64,11 @@ public sealed class ChildSessionScriptRunner : IScriptSessionRunner
             {
                 await _controller.EnsureConnectedWithAgentAsync(cancellationToken).ConfigureAwait(false);
             }
+            catch (OperationCanceledException ex)
+            {
+                _logs.LogWarning(manifest.Id, $"连接子会话已取消: {ex.Message}", "子会话运行器");
+                return new ScriptRunResult(manifest.Id, -1, WasCancelled: true, ErrorMessage: ex.Message);
+            }
             catch (Exception ex)
             {
                 _logs.LogError(manifest.Id, $"连接子会话失败: {ex.Message}", "子会话运行器");

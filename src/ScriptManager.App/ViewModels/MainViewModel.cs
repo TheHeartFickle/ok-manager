@@ -781,6 +781,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         var ct = _queueCts.Token;
         var failed = false;
         var usedChildSession = false;
+        string? childSessionLoginCancelReason = null;
         var queueStartedAt = DateTimeOffset.Now;
         var runItems = new List<RunHistoryItem>();
 
@@ -914,34 +915,50 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     if (target.Kind == ExecutionTargetKind.Desktop)
                     {
                         var mode = target.SessionMode;
-                        if (mode == ExecutionSessionMode.ChildSession)
+                        if (mode == ExecutionSessionMode.ChildSession && childSessionLoginCancelReason is not null)
                         {
-                            usedChildSession = true;
+                            _logHub.LogInfo(script.Id, $"已跳过子会话运行：{childSessionLoginCancelReason}", "队列");
+                            result = new ScriptRunResult(script.Id, -1, WasCancelled: true, ErrorMessage: childSessionLoginCancelReason);
                         }
+                        else
+                        {
+                            if (mode == ExecutionSessionMode.ChildSession)
+                            {
+                                usedChildSession = true;
+                            }
 
-                        var targetText = target.ShortDisplayName;
-                        script.StatusMessage = Loc.Format("Main_QueueExecutingItem", stepPrefix, taskText, targetText);
-                        QueueVm.QueueStatusText = Loc.Format("Main_QueueStatusExecuting", script.Name, stepPrefix, taskText, targetText);
+                            var targetText = target.ShortDisplayName;
+                            script.StatusMessage = Loc.Format("Main_QueueExecutingItem", stepPrefix, taskText, targetText);
+                            QueueVm.QueueStatusText = Loc.Format("Main_QueueStatusExecuting", script.Name, stepPrefix, taskText, targetText);
 
-                        PreparedScriptRun? prepared = null;
-                        try
-                        {
-                            prepared = await _runAdapters.PrepareAsync(
-                                runManifest, script.InstallDirectory, target, arguments, isQueueRun: true, _logHub, ct);
-                            result = await _coordinator.RunAsync(prepared.Manifest, mode, prepared.ArgumentsOverride, ct);
-                        }
-                        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                        {
-                            result = new ScriptRunResult(script.Id, -1, WasCancelled: true);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logHub.LogError(script.Id, $"准备或运行失败（{target.DisplayName}）: {ex.Message}", "队列");
-                            result = new ScriptRunResult(script.Id, -1, WasCancelled: false, ErrorMessage: ex.Message);
-                        }
-                        finally
-                        {
-                            prepared?.Dispose();
+                            PreparedScriptRun? prepared = null;
+                            try
+                            {
+                                prepared = await _runAdapters.PrepareAsync(
+                                    runManifest, script.InstallDirectory, target, arguments, isQueueRun: true, _logHub, ct);
+                                result = await _coordinator.RunAsync(prepared.Manifest, mode, prepared.ArgumentsOverride, ct);
+                            }
+                            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                            {
+                                result = new ScriptRunResult(script.Id, -1, WasCancelled: true);
+                            }
+                            catch (Exception ex)
+                            {
+                                _logHub.LogError(script.Id, $"准备或运行失败（{target.DisplayName}）: {ex.Message}", "队列");
+                                result = new ScriptRunResult(script.Id, -1, WasCancelled: false, ErrorMessage: ex.Message);
+                            }
+                            finally
+                            {
+                                prepared?.Dispose();
+                            }
+
+                            if (mode == ExecutionSessionMode.ChildSession &&
+                                result.WasCancelled &&
+                                !ct.IsCancellationRequested &&
+                                !_childController.IsAgentConnected)
+                            {
+                                childSessionLoginCancelReason = result.ErrorMessage ?? "已取消 Windows 子会话登录。";
+                            }
                         }
                     }
                     else
@@ -983,6 +1000,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     if (result.WasCancelled)
                     {
                         scriptCancelled = true;
+                        lastError = result.ErrorMessage;
                         break;
                     }
 
@@ -1003,7 +1021,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 {
                     script.QueueStatus = QueueItemStatus.Cancelled;
                     script.RunState = ScriptRunState.Idle;
-                    script.StatusMessage = Loc.Get("Main_Stopped");
+                    script.StatusMessage = lastError ?? Loc.Get("Main_Stopped");
                     continue;
                 }
 

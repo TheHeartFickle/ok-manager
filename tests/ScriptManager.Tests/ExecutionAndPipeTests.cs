@@ -137,6 +137,39 @@ public sealed class ExecutionAndPipeTests : IDisposable
     }
 
     [Fact]
+    public async Task ChildSessionRunner_ReturnsCancelled_WhenLoginPromptIsCancelled()
+    {
+        var paths = new AppPaths(_tempRoot);
+        using var logs = new LogHubService(paths);
+        using var pipeHost = new ChildSessionPipeHost(logs);
+        var runner = new ChildSessionScriptRunner(paths, logs, pipeHost, new CancelledLoginController());
+
+        var cmdPath = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+        var manifest = new ScriptManifest
+        {
+            Id = "cancelled-login-test",
+            Name = "Cancelled Login Test",
+            Executable = cmdPath,
+            SupportsChildSession = true
+        };
+
+        var result = await runner.RunAsync(manifest);
+
+        Assert.True(result.WasCancelled);
+        Assert.Equal(-1, result.ExitCode);
+        Assert.Equal("已取消 Windows 子会话登录。", result.ErrorMessage);
+    }
+
+    private sealed class CancelledLoginController : IChildSessionController
+    {
+        public ChildSessionConnectionState ConnectionState => ChildSessionConnectionState.Disconnected;
+        public bool IsAgentConnected => false;
+        public Task EnsureConnectedWithAgentAsync(CancellationToken cancellationToken = default)
+            => Task.FromException(new OperationCanceledException("已取消 Windows 子会话登录。"));
+        public Task DisconnectAsync() => Task.CompletedTask;
+    }
+
+    [Fact]
     public void ChildSessionEnvironmentService_ReportsStatusWithoutThrowing()
     {
         var env = new ChildSessionEnvironmentService().CheckEnvironment();
