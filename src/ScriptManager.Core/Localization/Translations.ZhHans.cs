@@ -305,7 +305,7 @@ internal static partial class Translations
         ["Child_CredMessageAzureAd"] = "请输入您的工作或学校账户密码（非 Windows Hello PIN 码）以登录本地子会话。",
         ["Child_CredCaptionLocal"] = "OK-Manager — 本地账户登录",
         ["Child_CredMessageLocal"] = "请输入您的本地 Windows 账户密码（非 Windows Hello PIN 码）以登录本地子会话。",
-        ["Child_BlankPasswordBlocked"] = "您的 Windows 账户没有设置密码。Windows 仅允许无密码账户在本机控制台登录，因此无法启动子会话（本地远程桌面登录）。请为该账户设置密码（设置 > 账户 > 登录选项 > 密码），或在“子会话”页面点击“连接”并选择允许无密码登录。",
+        ["Child_BlankPasswordBlocked"] = "子会话无法登录：Windows 账户没有密码，且未允许无密码登录。",
         ["Child_BlankPasswordPromptTitle"] = "账户未设置密码",
         ["Child_BlankPasswordPromptMessage"] = "您的 Windows 账户没有设置密码，而 Windows 默认禁止无密码账户通过远程桌面登录，子会话正是使用这种方式登录的。\n\n推荐：设置密码（设置 > 账户 > 登录选项 > 密码）后重新连接。\n\n也可以由 OK-Manager 关闭 Windows 策略“帐户: 使用空密码的本地帐户只允许进行控制台登录”。警告：这会降低安全性，局域网中的其他设备可能无需密码即可登录本机的无密码账户（例如通过文件共享）。之后可随时在“子会话”页面重新开启该策略。\n\n是否允许无密码登录并立即连接？",
         ["Child_BlankPasswordAllowBtn"] = "允许并连接",

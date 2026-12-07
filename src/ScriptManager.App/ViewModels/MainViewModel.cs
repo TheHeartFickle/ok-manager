@@ -464,6 +464,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         ChildSessionVm.ConnectHandler = ConnectChildSessionAsync;
         ChildSessionVm.DisconnectHandler = DisconnectChildSessionAsync;
         ChildSessionVm.RestoreBlankPasswordRestrictionHandler = RestoreBlankPasswordRestrictionAsync;
+        _childController.BlankPasswordConsentHandler = RequestBlankPasswordLogonAsync;
         ChildSessionVm.IsBlankPasswordRemoteLogonAllowed = _childController.IsBlankPasswordRemoteLogonAllowed;
         ChildSessionVm.SetPreviewVisibilityHandler = visible => _childController.SetPreviewVisible(visible);
 
@@ -1379,25 +1380,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             ChildSessionVm.StatusMessage = ex.Message;
             _logHub.LogWarning("child-session", $"子会话连接失败: {ex.Message}", "子会话");
 
-            // Passwordless account: offer to lift the "blank passwords at console only" policy.
-            var allow = await Dispatcher.UIThread.InvokeAsync(() =>
-                ShowConfirmHandler(
-                    Loc.Get("Child_BlankPasswordPromptTitle"),
-                    Loc.Get("Child_BlankPasswordPromptMessage"),
-                    Loc.Get("Child_BlankPasswordAllowBtn")));
-            if (!allow)
-                return;
-
-            var (success, message) = _childController.SetBlankPasswordRemoteLogonAllowed(true);
-            ChildSessionVm.IsBlankPasswordRemoteLogonAllowed = _childController.IsBlankPasswordRemoteLogonAllowed;
-            if (!success)
-            {
-                ChildSessionVm.StatusMessage = message;
-                StatusBarText = message;
-                return;
-            }
-
-            await ConnectChildSessionAsync(allowBlankPasswordPrompt: false);
+            if (await RequestBlankPasswordLogonAsync())
+                await ConnectChildSessionAsync(allowBlankPasswordPrompt: false);
         }
         catch (Exception ex)
         {
@@ -1406,6 +1390,37 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             _logHub.LogError("child-session", $"子会话连接失败: {ex.Message}", "子会话");
             await TryPromptRepairChildSessionIfNeededAsync();
         }
+    }
+
+    /// <summary>
+    /// Passwordless account: asks to lift the "blank passwords at console only" policy, which blocks the
+    /// Child Session's local remote-desktop sign-in, and lifts it. True when sign-in can be retried.
+    /// Used by the Connect button and by runs that connect the Child Session themselves.
+    /// </summary>
+    private async Task<bool> RequestBlankPasswordLogonAsync()
+    {
+        if (ShowConfirmHandler is null)
+            return false;
+
+        var allow = await Dispatcher.UIThread.InvokeAsync(() =>
+            ShowConfirmHandler(
+                Loc.Get("Child_BlankPasswordPromptTitle"),
+                Loc.Get("Child_BlankPasswordPromptMessage"),
+                Loc.Get("Child_BlankPasswordAllowBtn")));
+        if (!allow)
+            return false;
+
+        var (success, message) = _childController.SetBlankPasswordRemoteLogonAllowed(true);
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            ChildSessionVm.IsBlankPasswordRemoteLogonAllowed = _childController.IsBlankPasswordRemoteLogonAllowed;
+            if (!success)
+            {
+                ChildSessionVm.StatusMessage = message;
+                StatusBarText = message;
+            }
+        });
+        return success;
     }
 
     private async Task RestoreBlankPasswordRestrictionAsync()

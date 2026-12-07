@@ -305,7 +305,7 @@ internal static partial class Translations
         ["Child_CredMessageAzureAd"] = "請輸入您的公司或學校帳戶密碼（非 Windows Hello PIN 碼）以登入本機子工作階段。",
         ["Child_CredCaptionLocal"] = "OK-Manager — 本機帳戶登入",
         ["Child_CredMessageLocal"] = "請輸入您的本機 Windows 帳戶密碼（非 Windows Hello PIN 碼）以登入本機子工作階段。",
-        ["Child_BlankPasswordBlocked"] = "您的 Windows 帳戶沒有設定密碼。Windows 僅允許無密碼帳戶在本機主控台登入，因此無法啟動子工作階段（本機遠端桌面登入）。請為該帳戶設定密碼（設定 > 帳戶 > 登入選項 > 密碼），或在「子工作階段」頁面點擊「連線」並選擇允許無密碼登入。",
+        ["Child_BlankPasswordBlocked"] = "子工作階段無法登入：Windows 帳戶沒有密碼，且未允許無密碼登入。",
         ["Child_BlankPasswordPromptTitle"] = "帳戶未設定密碼",
         ["Child_BlankPasswordPromptMessage"] = "您的 Windows 帳戶沒有設定密碼，而 Windows 預設禁止無密碼帳戶透過遠端桌面登入，子工作階段正是使用這種方式登入的。\n\n建議：設定密碼（設定 > 帳戶 > 登入選項 > 密碼）後重新連線。\n\n也可以由 OK-Manager 關閉 Windows 原則「帳戶: 限制使用空白密碼的本機帳戶僅能登入到主控台」。警告：這會降低安全性，區域網路中的其他裝置可能無需密碼即可登入本機的無密碼帳戶（例如透過檔案共用）。之後可隨時在「子工作階段」頁面重新開啟該原則。\n\n是否允許無密碼登入並立即連線？",
         ["Child_BlankPasswordAllowBtn"] = "允許並連線",

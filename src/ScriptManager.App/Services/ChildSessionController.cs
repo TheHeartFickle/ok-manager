@@ -23,6 +23,12 @@ public sealed class ChildSessionController : IChildSessionController, IDisposabl
     public ChildSessionConnectionState ConnectionState => _rdpHost.State;
     public bool IsAgentConnected => _pipeHost.IsAgentConnected;
 
+    /// <summary>
+    /// Asks the user to allow passwordless sign-in when a run's connection is refused because the account
+    /// has no password; true when the policy was lifted and connecting should be retried.
+    /// </summary>
+    public Func<Task<bool>>? BlankPasswordConsentHandler { get; set; }
+
     public event Action<ChildSessionConnectionState, string>? StateChanged;
     public event Action<bool>? PreviewVisibilityChanged;
     public event Action<bool>? AgentConnectionChanged;
@@ -108,7 +114,17 @@ public sealed class ChildSessionController : IChildSessionController, IDisposabl
                 return;
             }
 
-            await ConnectInternalAsync(showPreview: false, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await ConnectInternalAsync(showPreview: false, cancellationToken).ConfigureAwait(false);
+            }
+            catch (BlankPasswordBlockedException) when (BlankPasswordConsentHandler is not null)
+            {
+                // Passwordless account: ask right away instead of failing the run with a warning.
+                if (!await BlankPasswordConsentHandler().ConfigureAwait(false))
+                    throw;
+                await ConnectInternalAsync(showPreview: false, cancellationToken).ConfigureAwait(false);
+            }
         }
         finally
         {
