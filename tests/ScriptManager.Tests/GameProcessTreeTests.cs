@@ -66,18 +66,85 @@ public class GameProcessTreeTests
     private const string NteGame = "HTGame.exe";
 
     private static JobProcessInfo OkNte => P(5, 1, @"E:\ok-manager\installed\ok-nte\ok-nte.exe");
-    private static JobProcessInfo NteLauncher => P(20, 5, $@"{NteRoot}\NTELauncher.exe");
+    private static JobProcessInfo NteLauncher => P(20, 5, $@"{NteRoot}\NTELauncher\NTEGame.exe");
+    private static JobProcessInfo NteBrowser => P(22, 20, $@"{NteRoot}\NTELauncher\NTEBrowser.exe");
+    private static JobProcessInfo NteWebBooster => P(23, 20, $@"{NteRoot}\NTELauncher\NTEWebBooster.exe");
     private static JobProcessInfo NteGameProcess => P(21, 20, $@"{NteRoot}\Client\WindowsNoEditor\HT\Binaries\Win64\HTGame.exe");
+
+    [Fact]
+    public void Finds_launcher_in_sibling_folder_under_same_game_root()
+    {
+        var processes = new[] { OkNte, NteLauncher, NteBrowser, NteWebBooster, NteGameProcess };
+
+        var game = GameProcessTree.Find(processes, NteGame);
+
+        Assert.Equal(new[] { 20, 21, 22, 23 }, game.Order());
+    }
+
+    [Fact]
+    public void Finds_launcher_in_sibling_folder_when_parent_chain_is_broken()
+    {
+        // Intermediate bootstrapper PID 999 already exited, so HTGame.exe's ParentId is no longer in the job.
+        var detachedGame = P(21, 999, $@"{NteRoot}\Client\WindowsNoEditor\HT\Binaries\Win64\HTGame.exe");
+        var nteUpdate = P(24, 20, $@"{NteRoot}\NTELauncher\NTEUpdate.exe");
+        var processes = new[] { OkNte, NteLauncher, NteBrowser, NteWebBooster, nteUpdate, detachedGame };
+
+        var game = GameProcessTree.Find(processes, NteGame, @"E:\ok-manager\installed\ok-nte");
+
+        Assert.Equal(new[] { 20, 21, 22, 23, 24 }, game.Order());
+    }
+
+    [Fact]
+    public void Tracker_recognizes_launcher_when_game_ran_outside_job_object()
+    {
+        var gamePath = $@"{NteRoot}\Client\WindowsNoEditor\HT\Binaries\Win64\HTGame.exe";
+        var externalFound = true;
+        var tracker = new GameProcessTracker(
+            NteGame,
+            @"E:\ok-manager\installed\ok-nte",
+            _ => externalFound ? new[] { gamePath } : Array.Empty<string>());
+
+        // While the game runs outside the job, the launcher and its helpers in the job are recognized.
+        Assert.Equal(new[] { 20, 22, 23 }, tracker.Observe(new[] { OkNte, NteLauncher, NteBrowser, NteWebBooster }).Order());
+
+        // After the game exits, the tracker still remembers the launcher and its directory.
+        externalFound = false;
+        var lateHelper = P(25, 999, $@"{NteRoot}\NTELauncher\NTEUpdate.exe");
+        Assert.Equal(new[] { 20, 22, 23, 25 }, tracker.Observe(new[] { OkNte, NteLauncher, NteBrowser, NteWebBooster, lateHelper }).Order());
+    }
+
+    [Fact]
+    public void Script_in_sibling_folder_is_not_treated_as_game_launcher()
+    {
+        var script = P(5, 1, @"D:\Games\ok-nte\ok-nte.exe");
+        var launcher = P(20, 5, @"D:\Games\Neverness To Everness\NTELauncher\NTEGame.exe");
+        var gameProc = P(21, 20, @"D:\Games\Neverness To Everness\Client\WindowsNoEditor\HT\Binaries\Win64\HTGame.exe");
+
+        var game = GameProcessTree.Find(new[] { script, launcher, gameProc }, NteGame, @"D:\Games\ok-nte");
+
+        Assert.Equal(new[] { 20, 21 }, game.Order());
+    }
+
+    [Fact]
+    public void Script_at_drive_root_sibling_is_not_treated_as_game_launcher()
+    {
+        var script = P(5, 1, @"D:\ok-nte\ok-nte.exe");
+        var gameProc = P(21, 5, @"D:\Neverness To Everness\Client\WindowsNoEditor\HT\Binaries\Win64\HTGame.exe");
+
+        var game = GameProcessTree.Find(new[] { script, gameProc }, NteGame);
+
+        Assert.Equal(new[] { 21 }, game.Order());
+    }
 
     [Fact]
     public void Tracker_keeps_the_launcher_as_game_after_the_game_exits()
     {
         var tracker = new GameProcessTracker(NteGame);
-        Assert.Equal(new[] { 20, 21 }, tracker.Observe(new[] { OkNte, NteLauncher, NteGameProcess }).Order());
+        Assert.Equal(new[] { 20, 21, 22, 23 }, tracker.Observe(new[] { OkNte, NteLauncher, NteBrowser, NteWebBooster, NteGameProcess }).Order());
 
-        // The script killed HTGame.exe and left the launcher open.
-        Assert.Equal(new[] { 20 }, tracker.Observe(new[] { OkNte, NteLauncher }).Order());
-        Assert.Empty(GameProcessTree.Find(new[] { OkNte, NteLauncher }, NteGame));
+        // The script killed HTGame.exe and left the launcher and its web helpers open.
+        Assert.Equal(new[] { 20, 22, 23 }, tracker.Observe(new[] { OkNte, NteLauncher, NteBrowser, NteWebBooster }).Order());
+        Assert.Empty(GameProcessTree.Find(new[] { OkNte, NteLauncher, NteBrowser, NteWebBooster }, NteGame));
     }
 
     [Fact]

@@ -133,12 +133,20 @@ public static class BackgroundServiceProcesses
 public sealed class GameProcessTracker
 {
     private readonly string? _gameProcess;
+    private readonly string? _scriptDirectory;
+    private readonly Func<string, IReadOnlyList<string>> _findExternalGamePaths;
     private readonly HashSet<int> _known = new();
+    private readonly HashSet<string> _knownGameDirs = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _lock = new();
 
-    public GameProcessTracker(string? gameProcess)
+    public GameProcessTracker(
+        string? gameProcess,
+        string? scriptDirectory = null,
+        Func<string, IReadOnlyList<string>>? findExternalGamePaths = null)
     {
         _gameProcess = gameProcess;
+        _scriptDirectory = scriptDirectory;
+        _findExternalGamePaths = findExternalGamePaths ?? FindExternalGamePathsInCurrentSession;
     }
 
     /// <summary>
@@ -152,7 +160,39 @@ public sealed class GameProcessTracker
             var alive = new HashSet<int>(processes.Select(p => p.Id));
             // Forget exited processes so a reused PID is not taken for the game.
             _known.IntersectWith(alive);
-            _known.UnionWith(GameProcessTree.Find(processes, _gameProcess));
+
+            IReadOnlyList<string>? externalPaths = null;
+            if (!string.IsNullOrWhiteSpace(_gameProcess) && processes.Count > 0)
+            {
+                var spec = new GameWindowSpec { Process = _gameProcess };
+                var foundInJob = false;
+                foreach (var p in processes)
+                {
+                    if (spec.Matches(Path.GetFileName(p.ExecutablePath ?? string.Empty), null))
+                    {
+                        foundInJob = true;
+                        var dir = Path.GetDirectoryName(p.ExecutablePath);
+                        if (!string.IsNullOrEmpty(dir))
+                            _knownGameDirs.Add(dir);
+                    }
+                }
+
+                // If the game broke out of the JobObject (e.g. launched via an anti-cheat service
+                // or elevated helper), look for it in the current Windows session so we still learn
+                // its install directory and recognize its launcher inside the job.
+                if (!foundInJob)
+                {
+                    externalPaths = _findExternalGamePaths(_gameProcess);
+                    foreach (var path in externalPaths)
+                    {
+                        var dir = Path.GetDirectoryName(path);
+                        if (!string.IsNullOrEmpty(dir))
+                            _knownGameDirs.Add(dir);
+                    }
+                }
+            }
+
+            _known.UnionWith(GameProcessTree.Find(processes, _gameProcess, _scriptDirectory, externalPaths, _knownGameDirs));
 
             bool added;
             do
@@ -167,6 +207,57 @@ public sealed class GameProcessTracker
 
             return new HashSet<int>(_known);
         }
+    }
+
+    private static IReadOnlyList<string> FindExternalGamePathsInCurrentSession(string gameProcess)
+    {
+        var name = Path.GetFileNameWithoutExtension(gameProcess.Trim());
+        if (string.IsNullOrWhiteSpace(name))
+            return Array.Empty<string>();
+
+        List<string>? paths = null;
+        int currentSession;
+        try
+        {
+            currentSession = Process.GetCurrentProcess().SessionId;
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+
+        Process[] candidates;
+        try
+        {
+            candidates = Process.GetProcessesByName(name);
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+
+        foreach (var proc in candidates)
+        {
+            try
+            {
+                if (proc.SessionId != currentSession)
+                    continue;
+
+                var fileName = proc.MainModule?.FileName;
+                if (!string.IsNullOrEmpty(fileName))
+                    (paths ??= new List<string>()).Add(fileName);
+            }
+            catch
+            {
+                // Process may have exited or be protected; ignore.
+            }
+            finally
+            {
+                proc.Dispose();
+            }
+        }
+
+        return (IReadOnlyList<string>?)paths ?? Array.Empty<string>();
     }
 
     /// <summary>Observes the job's processes every second until <paramref name="cancellationToken"/> is cancelled.</summary>
@@ -200,11 +291,18 @@ public static class GameProcessTree
 {
     /// <summary>
     /// Ids of the game processes in <paramref name="processes"/>: those named <paramref name="gameProcess"/>,
-    /// the game's own launchers (ancestors whose executable sits in the game's folder or a folder above it,
-    /// e.g. <c>Wuthering Waves.exe</c> above <c>Client\Binaries\Win64\Client-Win64-Shipping.exe</c>),
+    /// the game's own launchers (ancestors whose executable sits in the game's folder, an ancestor
+    /// folder above it, e.g. <c>Wuthering Waves.exe</c> above <c>Client\Binaries\Win64\Client-Win64-Shipping.exe</c>,
+    /// or a sibling launcher folder under the same non-root game directory, e.g.
+    /// <c>NTELauncher\NTEGame.exe</c> next to <c>Client\WindowsNoEditor\HT\Binaries\Win64\HTGame.exe</c>),
     /// and every descendant of those.
     /// </summary>
-    public static IReadOnlySet<int> Find(IReadOnlyList<JobProcessInfo> processes, string? gameProcess)
+    public static IReadOnlySet<int> Find(
+        IReadOnlyList<JobProcessInfo> processes,
+        string? gameProcess,
+        string? scriptDirectory = null,
+        IEnumerable<string>? externalGamePaths = null,
+        IEnumerable<string>? knownGameDirectories = null)
     {
         var result = new HashSet<int>();
         if (string.IsNullOrWhiteSpace(gameProcess) || processes.Count == 0)
@@ -215,6 +313,26 @@ public static class GameProcessTree
         foreach (var p in processes)
             byId.TryAdd(p.Id, p);
 
+        var gameDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (knownGameDirectories is not null)
+        {
+            foreach (var dir in knownGameDirectories)
+            {
+                if (!string.IsNullOrWhiteSpace(dir))
+                    gameDirs.Add(dir);
+            }
+        }
+
+        if (externalGamePaths is not null)
+        {
+            foreach (var path in externalGamePaths)
+            {
+                var dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrWhiteSpace(dir))
+                    gameDirs.Add(dir);
+            }
+        }
+
         foreach (var p in processes)
         {
             if (!spec.Matches(Path.GetFileName(p.ExecutablePath ?? string.Empty), null))
@@ -222,18 +340,42 @@ public static class GameProcessTree
 
             result.Add(p.Id);
             var gameDir = Path.GetDirectoryName(p.ExecutablePath);
+            if (!string.IsNullOrWhiteSpace(gameDir))
+                gameDirs.Add(gameDir);
+
             var current = p;
             var seen = new HashSet<int> { p.Id };
             while (byId.TryGetValue(current.ParentId, out var parent)
                    && seen.Add(parent.Id)
-                   && IsInOrAbove(parent.ExecutablePath, gameDir))
+                   && IsGameLauncherPath(parent.ExecutablePath, gameDir, scriptDirectory))
             {
                 result.Add(parent.Id);
                 current = parent;
             }
         }
 
-        // Descendants of the game and its launchers (e.g. KRWebClient.exe).
+        // Also match any process in the job that lives in the game's launcher/root directory,
+        // even if an intermediate bootstrapper exited (breaking ParentId) or the game itself
+        // broke out of the JobObject (discovered via externalGamePaths).
+        if (gameDirs.Count > 0)
+        {
+            foreach (var p in processes)
+            {
+                if (result.Contains(p.Id))
+                    continue;
+
+                foreach (var gameDir in gameDirs)
+                {
+                    if (IsGameLauncherPath(p.ExecutablePath, gameDir, scriptDirectory))
+                    {
+                        result.Add(p.Id);
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Descendants of the game and its launchers (e.g. KRWebClient.exe, NTEBrowser.exe, NTEWebBooster.exe).
         bool added;
         do
         {
@@ -248,17 +390,46 @@ public static class GameProcessTree
         return result;
     }
 
-    private static bool IsInOrAbove(string? executablePath, string? gameDir)
+    private static bool IsGameLauncherPath(string? executablePath, string? gameDir, string? scriptDirectory)
     {
         if (string.IsNullOrEmpty(executablePath) || string.IsNullOrEmpty(gameDir))
             return false;
+
         var dir = Path.GetDirectoryName(executablePath);
         if (string.IsNullOrEmpty(dir))
             return false;
-        dir = dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var game = gameDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return game.Equals(dir, StringComparison.OrdinalIgnoreCase)
-               || game.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrWhiteSpace(scriptDirectory) && IsInOrAboveDir(scriptDirectory, dir))
+            return false;
+
+        if (IsInOrAboveDir(dir, gameDir))
+            return true;
+
+        // Sibling launcher folder under the same non-root game directory
+        // (e.g. D:\Neverness To Everness\NTELauncher\NTEGame.exe alongside Client\...\HTGame.exe).
+        var trimmedDir = dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var parentDir = Path.GetDirectoryName(trimmedDir);
+        if (string.IsNullOrEmpty(parentDir) || IsDriveRoot(parentDir))
+            return false;
+
+        return IsInOrAboveDir(parentDir, gameDir);
+    }
+
+    private static bool IsInOrAboveDir(string candidateAncestorDir, string targetDir)
+    {
+        var ancestor = candidateAncestorDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var target = targetDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return target.Equals(ancestor, StringComparison.OrdinalIgnoreCase)
+               || target.StartsWith(ancestor + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsDriveRoot(string dir)
+    {
+        var root = Path.GetPathRoot(dir);
+        if (string.IsNullOrEmpty(root))
+            return false;
+        return dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Equals(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
     }
 }
 
