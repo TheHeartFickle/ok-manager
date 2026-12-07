@@ -56,3 +56,6 @@ dist/
 
 # MkDocs output
 /site/
+
+# Local issue/PR reviews (review-issues-prs skill)
+/.reviews/
