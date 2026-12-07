@@ -65,18 +65,24 @@ public sealed partial record GameResolution(int Width, int Height)
 public static partial class OkScriptTaskService
 {
     /// <summary>
-    /// Arguments that run <paramref name="task"/> in console mode: <c>-t</c> the task's 1-based index,
-    /// <c>-e</c> exit when it is done, <c>--headless</c> no Qt window, and <c>-r WIDTHxHEIGHT</c> to resize
-    /// the game window first when <paramref name="resize"/> is set.
+    /// Arguments that run <paramref name="task"/>: <c>-t</c> the task's 1-based index,
+    /// <c>-e</c> exit when it is done, <c>--headless</c> no Qt window (when <paramref name="headless"/> is true),
+    /// and <c>-r WIDTHxHEIGHT</c> to resize the game window first when <paramref name="resize"/> is set.
     /// The long <c>--headless</c> is required: ok-script's logger parses argv again with argparse's default
     /// <c>-h/--help</c>, so <c>-h</c> prints usage and exits with code 0.
+    /// Inside a Child Session, <paramref name="headless"/> should be false: the Child Session desktop is already
+    /// isolated, and ok-script's <c>--headless</c> mode can deadlock before <c>LauncherTask</c> starts when no
+    /// game window exists yet in the session.
     /// </summary>
-    public static string BuildTaskArguments(OkScriptTask task, GameResolution? resize = null)
-        => resize is null ? $"-t {task.Index} -e --headless" : $"-t {task.Index} -e --headless -r {resize}";
-
-    public static string AppendTaskArguments(string? baseArguments, OkScriptTask task, GameResolution? resize = null)
+    public static string BuildTaskArguments(OkScriptTask task, GameResolution? resize = null, bool headless = true)
     {
-        var extra = BuildTaskArguments(task, resize);
+        var args = headless ? $"-t {task.Index} -e --headless" : $"-t {task.Index} -e";
+        return resize is null ? args : $"{args} -r {resize}";
+    }
+
+    public static string AppendTaskArguments(string? baseArguments, OkScriptTask task, GameResolution? resize = null, bool headless = true)
+    {
+        var extra = BuildTaskArguments(task, resize, headless);
         return string.IsNullOrWhiteSpace(baseArguments) ? extra : $"{baseArguments.TrimEnd()} {extra}";
     }
 

@@ -934,8 +934,18 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                             PreparedScriptRun? prepared = null;
                             try
                             {
+                                // Inside Child Session, omit --headless for ok-script tasks: the desktop is already
+                                // isolated, and --headless can freeze ok-script before LauncherTask starts when no
+                                // game window exists yet (#21).
+                                var targetArguments = task is null
+                                    ? arguments
+                                    : OkScriptTaskService.AppendTaskArguments(
+                                        script.Manifest.Arguments,
+                                        task,
+                                        resize,
+                                        headless: mode != ExecutionSessionMode.ChildSession);
                                 prepared = await _runAdapters.PrepareAsync(
-                                    runManifest, script.InstallDirectory, target, arguments, isQueueRun: true, _logHub, ct);
+                                    runManifest, script.InstallDirectory, target, targetArguments, isQueueRun: true, _logHub, ct);
                                 result = await _coordinator.RunAsync(prepared.Manifest, mode, prepared.ArgumentsOverride, ct);
                             }
                             catch (OperationCanceledException) when (ct.IsCancellationRequested)

@@ -51,6 +51,8 @@ public sealed class OkScriptTaskTests : IDisposable
         Assert.Equal("-t 2 -e --headless", OkScriptTaskService.AppendTaskArguments("", task));
         Assert.Equal("-X utf8 -u \"main.py\" -t 2 -e --headless", OkScriptTaskService.AppendTaskArguments("-X utf8 -u \"main.py\"", task));
         Assert.Equal("-t 2 -e --headless -r 1920x1080", OkScriptTaskService.AppendTaskArguments(null, task, new GameResolution(1920, 1080)));
+        Assert.Equal("-t 2 -e", OkScriptTaskService.AppendTaskArguments("", task, headless: false));
+        Assert.Equal("-X utf8 -u \"main.py\" -t 2 -e -r 1920x1080", OkScriptTaskService.AppendTaskArguments("-X utf8 -u \"main.py\"", task, new GameResolution(1920, 1080), headless: false));
     }
 
     [Theory]
