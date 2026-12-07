@@ -158,8 +158,8 @@ internal static partial class Translations
 
         // Queue
         ["Queue_Title"] = "Run Queue",
-        ["Scripts_RunAlone"] = "Run now",
-        ["Scripts_RunAloneTip"] = "Run only this project now, outside the queue",
+        ["Scripts_RunAlone"] = "Open",
+        ["Scripts_RunAloneTip"] = "Open {0} only, without running tasks",
         ["Scripts_More"] = "More",
         ["Scripts_OpenHomepage"] = "Open the project page on GitHub",
         ["Queue_StopBtn"] = "Stop Queue",

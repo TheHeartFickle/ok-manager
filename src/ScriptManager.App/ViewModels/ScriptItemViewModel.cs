@@ -89,15 +89,19 @@ public partial class ScriptItemViewModel : ViewModelBase
     private SessionModeOption _mainDesktopOption;
     private SessionModeOption _childSessionOption;
 
+    private GameResolution? _childSessionMaxResolution;
+
     public ScriptItemViewModel(
         ScriptManifest manifest,
         InstalledScriptState? state,
         AppPaths paths,
-        bool isChildSessionSupportedBySystem = true)
+        bool isChildSessionSupportedBySystem = true,
+        GameResolution? childSessionMaxResolution = null)
     {
         Manifest = manifest;
         _paths = paths;
         _isChildSessionSupportedBySystem = isChildSessionSupportedBySystem;
+        _childSessionMaxResolution = childSessionMaxResolution;
 
         var supportsChildSession = manifest.SupportsDesktop && manifest.SupportsChildSession && _isChildSessionSupportedBySystem;
         InstalledVersion = state?.InstalledVersion;
@@ -130,7 +134,9 @@ public partial class ScriptItemViewModel : ViewModelBase
         {
             savedResize = parsed;
         }
-        _resolutionOptions = BuildResolutionOptions(savedResize);
+        var initialCap = EffectiveResolutionCap;
+        savedResize = GameResolution.ClampToMax(savedResize, initialCap);
+        _resolutionOptions = BuildResolutionOptions(savedResize, initialCap);
         _selectedResolutionOption = _resolutionOptions.First(o => o.Resolution == savedResize);
         _queueTaskOptions = new[] { QueueTaskOption.CreateNotQueued() };
         _selectedQueueTaskOption = _queueTaskOptions[0];
@@ -139,13 +145,50 @@ public partial class ScriptItemViewModel : ViewModelBase
         RefreshInstallStatus();
     }
 
-    private static IReadOnlyList<ResolutionOption> BuildResolutionOptions(GameResolution? extra)
+    private GameResolution? EffectiveResolutionCap =>
+        SelectedSessionMode == ExecutionSessionMode.ChildSession ? _childSessionMaxResolution : null;
+
+    private static IReadOnlyList<ResolutionOption> BuildResolutionOptions(GameResolution? extra, GameResolution? maxResolution)
     {
+        var presets = GameResolution.PresetsWithin(maxResolution);
         var options = new List<ResolutionOption> { ResolutionOption.CreateNoResize() };
-        options.AddRange(GameResolution.Presets.Select(ResolutionOption.For));
-        if (extra is not null && !GameResolution.Presets.Contains(extra))
+        options.AddRange(presets.Select(ResolutionOption.For));
+        if (extra is not null
+            && (maxResolution is null || extra.FitsWithin(maxResolution))
+            && !presets.Contains(extra))
+        {
             options.Add(ResolutionOption.For(extra));
+        }
         return options;
+    }
+
+    public void UpdateChildSessionMaxResolution(GameResolution? maxResolution)
+    {
+        if (Equals(_childSessionMaxResolution, maxResolution))
+            return;
+        _childSessionMaxResolution = maxResolution;
+        RefreshResolutionOptions();
+    }
+
+    private void RefreshResolutionOptions()
+    {
+        var cap = EffectiveResolutionCap;
+        var previous = _selectedResolutionOption.Resolution;
+        var clamped = GameResolution.ClampToMax(previous, cap);
+        var selectionChanged = !Equals(previous, clamped);
+
+        var wasRefreshing = IsRefreshingQueueOptions;
+        if (!selectionChanged)
+            IsRefreshingQueueOptions = true;
+        try
+        {
+            ResolutionOptions = BuildResolutionOptions(clamped, cap);
+            SelectedResolutionOption = ResolutionOptions.First(o => o.Resolution == clamped);
+        }
+        finally
+        {
+            IsRefreshingQueueOptions = wasRefreshing;
+        }
     }
 
     public void RefreshLocalization()
@@ -163,8 +206,9 @@ public partial class ScriptItemViewModel : ViewModelBase
                 ? _childSessionOption
                 : _mainDesktopOption;
 
-            var currentResize = _selectedResolutionOption.Resolution;
-            ResolutionOptions = BuildResolutionOptions(currentResize);
+            var cap = EffectiveResolutionCap;
+            var currentResize = GameResolution.ClampToMax(_selectedResolutionOption.Resolution, cap);
+            ResolutionOptions = BuildResolutionOptions(currentResize, cap);
             SelectedResolutionOption = ResolutionOptions.First(o => o.Resolution == currentResize);
 
             if (HasOneTimeTasks)
@@ -199,6 +243,7 @@ public partial class ScriptItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(SourceSummary));
         OnPropertyChanged(nameof(VersionDisplay));
         OnPropertyChanged(nameof(InstallButtonText));
+        OnPropertyChanged(nameof(RunAloneTooltip));
         OnPropertyChanged(nameof(StatusBadgeText));
         OnPropertyChanged(nameof(QueueBadgeText));
         OnPropertyChanged(nameof(TargetSummaryText));
@@ -276,6 +321,12 @@ public partial class ScriptItemViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(TargetSummaryText))]
     [NotifyPropertyChangedFor(nameof(TargetSequenceText))]
     private SessionModeOption _selectedSessionModeOption;
+
+    partial void OnSelectedSessionModeOptionChanged(SessionModeOption value)
+    {
+        if (_resolutionOptions is not null)
+            RefreshResolutionOptions();
+    }
 
     public ExecutionSessionMode SelectedSessionMode => SelectedSessionModeOption.Mode;
 
@@ -569,6 +620,8 @@ public partial class ScriptItemViewModel : ViewModelBase
     public string InstallButtonText => !IsInstalled
         ? Loc.Get("Scripts_InstallBtn")
         : HasUpdate ? Loc.Get("Scripts_UpdateBtn") : Loc.Get("Scripts_ReinstallBtn");
+
+    public string RunAloneTooltip => Loc.Format("Scripts_RunAloneTip", Name);
 
     /// <summary>The install button only when there is something to do: install or update (not reinstall).</summary>
     public bool ShowInstallButton => CanDownload && (!IsInstalled || HasUpdate);

@@ -158,8 +158,8 @@ internal static partial class Translations
 
         // Queue
         ["Queue_Title"] = "执行队列",
-        ["Scripts_RunAlone"] = "单独运行",
-        ["Scripts_RunAloneTip"] = "不经过队列，立即只运行这个项目",
+        ["Scripts_RunAlone"] = "打开",
+        ["Scripts_RunAloneTip"] = "仅打开{0}，不执行任务",
         ["Scripts_More"] = "更多",
         ["Scripts_OpenHomepage"] = "在 GitHub 上打开项目主页",
         ["Queue_StopBtn"] = "停止队列",

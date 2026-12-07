@@ -290,12 +290,23 @@ public partial class ScriptsViewModel : ViewModelBase
         Queue.PendingCount = queued.Count(s => !s.IsQueueCompleted);
     }
 
+    private GameResolution? _childSessionMaxResolution;
+
+    public void UpdateChildSessionMaxResolution(GameResolution? maxResolution)
+    {
+        _childSessionMaxResolution = maxResolution;
+        foreach (var script in Scripts)
+        {
+            script.UpdateChildSessionMaxResolution(maxResolution);
+        }
+    }
+
     private ScriptItemViewModel CreateItem(ScriptManifest catalogManifest)
     {
         _appState.Scripts.TryGetValue(catalogManifest.Id, out var savedState);
         var manifest = ManifestService.CreateEffectiveManifest(
             catalogManifest, savedState?.SourceType, savedState?.LocalDirectory);
-        return AttachItem(new ScriptItemViewModel(manifest, savedState, _paths, _isChildSessionSupportedBySystem));
+        return AttachItem(new ScriptItemViewModel(manifest, savedState, _paths, _isChildSessionSupportedBySystem, _childSessionMaxResolution));
     }
 
     private ScriptItemViewModel AttachItem(ScriptItemViewModel item)

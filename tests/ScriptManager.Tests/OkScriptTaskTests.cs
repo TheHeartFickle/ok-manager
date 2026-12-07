@@ -108,4 +108,21 @@ public sealed class OkScriptTaskTests : IDisposable
 
         Assert.Empty(OkScriptTaskService.LoadTasks(Path.Combine(_tempRoot, "missing")));
     }
+
+    [Fact]
+    public void GameResolution_PresetsWithinAndClampToMax_RespectChildSessionLimit()
+    {
+        var cap1080 = new GameResolution(1920, 1080);
+        var presets1080 = GameResolution.PresetsWithin(cap1080);
+        Assert.Equal(
+            new[] { "1280x720", "1600x900", "1920x1080" },
+            presets1080.Select(r => r.ToString()));
+
+        Assert.Equal(cap1080, GameResolution.ClampToMax(new GameResolution(2560, 1440), cap1080));
+        Assert.Equal(cap1080, GameResolution.ClampToMax(new GameResolution(3840, 2160), cap1080));
+        Assert.Equal(new GameResolution(1600, 900), GameResolution.ClampToMax(new GameResolution(1600, 900), cap1080));
+        Assert.Null(GameResolution.ClampToMax(null, cap1080));
+        Assert.Null(GameResolution.ClampToMax(new GameResolution(1920, 1080), new GameResolution(800, 600)));
+        Assert.Equal(new GameResolution(3840, 2160), GameResolution.ClampToMax(new GameResolution(3840, 2160), null));
+    }
 }

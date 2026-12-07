@@ -200,17 +200,33 @@ public partial class ChildSessionViewModel : ViewModelBase
     public Func<Task>? DisconnectHandler { get; set; }
     public Func<Task>? RestoreBlankPasswordRestrictionHandler { get; set; }
     public Action<bool>? SetPreviewVisibilityHandler { get; set; }
+    public event Action<GameResolution>? EffectiveResolutionChanged;
+
+    public GameResolution GetEffectiveResolution()
+    {
+        if (SelectedResolution is { MatchPrimary: false, Width: > 0, Height: > 0 } preset)
+            return new GameResolution(preset.Width, preset.Height);
+
+        var bounds = System.Windows.Forms.Screen.PrimaryScreen?.Bounds;
+        return bounds is { Width: > 0, Height: > 0 }
+            ? new GameResolution(bounds.Value.Width, bounds.Value.Height)
+            : new GameResolution(1920, 1080);
+    }
 
     partial void OnSelectedResolutionChanged(ChildSessionResolutionPreset value)
     {
-        if (value is null || _suppressSave) return;
-        _appState.ChildSessionMatchPrimary = value.MatchPrimary;
-        if (!value.MatchPrimary)
+        if (value is null) return;
+        if (!_suppressSave)
         {
-            _appState.ChildSessionWidth = value.Width;
-            _appState.ChildSessionHeight = value.Height;
+            _appState.ChildSessionMatchPrimary = value.MatchPrimary;
+            if (!value.MatchPrimary)
+            {
+                _appState.ChildSessionWidth = value.Width;
+                _appState.ChildSessionHeight = value.Height;
+            }
+            _ = _stateStore.SaveAsync(_appState);
         }
-        _ = _stateStore.SaveAsync(_appState);
+        EffectiveResolutionChanged?.Invoke(GetEffectiveResolution());
     }
 
     public void ApplyEnvironmentStatus(ChildSessionEnvironmentStatus status)

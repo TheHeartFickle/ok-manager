@@ -23,6 +23,25 @@ public sealed partial record GameResolution(int Width, int Height)
 
     public override string ToString() => $"{Width}x{Height}";
 
+    public bool FitsWithin(GameResolution max) => Width <= max.Width && Height <= max.Height;
+
+    /// <summary>Returns the presets that do not exceed <paramref name="maxResolution"/> (all presets when null).</summary>
+    public static IReadOnlyList<GameResolution> PresetsWithin(GameResolution? maxResolution)
+        => maxResolution is null
+            ? Presets
+            : Presets.Where(r => r.FitsWithin(maxResolution)).ToList();
+
+    /// <summary>
+    /// Clamps <paramref name="selected"/> so it does not exceed <paramref name="maxResolution"/>,
+    /// picking the highest fitting preset (or null / no-resize if none fit).
+    /// </summary>
+    public static GameResolution? ClampToMax(GameResolution? selected, GameResolution? maxResolution)
+    {
+        if (selected is null || maxResolution is null || selected.FitsWithin(maxResolution))
+            return selected;
+        return PresetsWithin(maxResolution).LastOrDefault();
+    }
+
     /// <summary>Parses <c>1920x1080</c> (also <c>*</c>, <c>,</c> or <c>×</c> as separator), as ok-script does.</summary>
     public static bool TryParse(string? text, out GameResolution? resolution)
     {

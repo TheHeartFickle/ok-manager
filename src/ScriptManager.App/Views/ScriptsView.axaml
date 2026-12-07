@@ -127,7 +127,7 @@
                                             <Button Classes="ghost"
                                                     IsVisible="{Binding !CanStop}"
                                                     IsEnabled="{Binding CanStart}"
-                                                    ToolTip.Tip="{Binding [Scripts_RunAloneTip], Source={x:Static loc:Loc.Instance}}"
+                                                    ToolTip.Tip="{Binding RunAloneTooltip}"
                                                     Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).StartScriptCommand}"
                                                     CommandParameter="{Binding}">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
