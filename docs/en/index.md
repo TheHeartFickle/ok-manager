@@ -2,7 +2,7 @@
 
 Keep your daily game scripts in one place: install with one click, update automatically, and run them in a queue.
 
-[**Download the latest release**](https://github.com/ok-oldking/ok-manager/releases/latest) · [Changelog](https://github.com/ok-oldking/ok-manager/blob/main/CHANGELOG.md) · [QQ group](https://qm.qq.com/q/Da11K9ethe)
+[**Download the latest release**](https://github.com/ok-oldking/ok-manager/releases/latest) · [Changelog](https://github.com/ok-oldking/ok-manager/blob/main/CHANGELOG.md) · [Community](https://ok-script.com/community/?project=ok-manager)
 
 ## What it does
 
@@ -14,29 +14,23 @@ Keep your daily game scripts in one place: install with one click, update automa
 
 ## Supported games
 
-| Game | Project |
-|---|---|
-| Wuthering Waves | [OK-WW](https://github.com/ok-oldking/ok-wuthering-waves) |
-| Genshin Impact | [BetterGI](https://github.com/babalae/better-genshin-impact) |
-| Honkai: Star Rail | [March7thAssistant](https://github.com/moesnow/March7thAssistant) |
-| Zenless Zone Zero | [ZenlessZoneZero-OneDragon](https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon) |
-| Arknights | [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) |
-| Reverse: 1999 | [M9A](https://github.com/MAA1999/M9A) |
-| GODDESS OF VICTORY: NIKKE | [NIKKEAutoScript](https://github.com/megumiss/NIKKEAutoScript) |
-| Limbus Company | [AALC](https://github.com/KIYI671/AhabAssistantLimbusCompany) |
-| Blue Archive | [BAAH](https://github.com/sanmusen214/BAAH) |
-| Azur Lane | [ALAS](https://github.com/LmeSzinc/AzurLaneAutoScript) |
-| Arknights: Endfield | [OK-EndField](https://github.com/AliceJump/ok-end-field) |
-| Neverness to Everness | [OK-NTE](https://github.com/BnanZ0/ok-nte) |
-| Duet Night Abyss | [OK-DNA](https://github.com/BnanZ0/ok-duet-night-abyss) |
-| Girls' Frontline 2: Exilium | [OK-GF2](https://github.com/ok-oldking/ok-gf2) |
-| Azur Promilia | [OK-AP](https://github.com/longer-sausage/ok-ap) |
-| BrownDust II | [OK-BD2](https://github.com/GodRaymond233/ok-bd2) |
-| Chaos Zero Nightmare | [OK-KES](https://github.com/baoxin1100/ok-kes) |
-| Star Resonance | [OK-Star-Resonance](https://github.com/Sanheiii/ok-star-resonance) |
-| Onmyoji | [OK-Onmyoji](https://github.com/YunLiuZ/ok-Onmyoji) |
+| Game | Project | Game | Project |
+|---|---|---|---|
+| Wuthering Waves | [OK-WW](https://github.com/ok-oldking/ok-wuthering-waves) | Genshin Impact | [BetterGI](https://github.com/babalae/better-genshin-impact) |
+| Honkai: Star Rail | [March7thAssistant](https://github.com/moesnow/March7thAssistant) | Zenless Zone Zero | [ZenlessZoneZero-OneDragon](https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon) |
+| Arknights | [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) | Reverse: 1999 | [M9A](https://github.com/MAA1999/M9A) |
+| GODDESS OF VICTORY: NIKKE | [NIKKEAutoScript](https://github.com/megumiss/NIKKEAutoScript) | Limbus Company | [AALC](https://github.com/KIYI671/AhabAssistantLimbusCompany) |
+| Blue Archive | [BAAH](https://github.com/sanmusen214/BAAH) | Azur Lane | [ALAS](https://github.com/LmeSzinc/AzurLaneAutoScript) |
+| Arknights: Endfield | [OK-EndField](https://github.com/AliceJump/ok-end-field) | Arknights: Endfield | [MaaEnd](https://github.com/MaaEnd/MaaEnd) |
+| Neverness to Everness | [OK-NTE](https://github.com/BnanZ0/ok-nte) | Duet Night Abyss | [OK-DNA](https://github.com/BnanZ0/ok-duet-night-abyss) |
+| Girls' Frontline 2: Exilium | [OK-GF2](https://github.com/ok-oldking/ok-gf2) | Azur Promilia | [OK-AP](https://github.com/longer-sausage/ok-ap) |
+| BrownDust II | [OK-BD2](https://github.com/GodRaymond233/ok-bd2) | Chaos Zero Nightmare | [OK-KES](https://github.com/baoxin1100/ok-kes) |
+| Star Resonance | [OK-Star-Resonance](https://github.com/Sanheiii/ok-star-resonance) | Onmyoji | [OK-Onmyoji](https://github.com/YunLiuZ/ok-Onmyoji) |
+| Infinity Nikki | [Whimbox](https://github.com/nikkigallery/Whimbox) | Any game | [Custom script](getting-started.md#add-a-custom-script) |
 
-Every project except M9A, NIKKEAutoScript, ALAS, AALC and BAAH can run in a child session.
+Every project except M9A, NIKKEAutoScript, ALAS, AALC, BAAH, MaaEnd and Whimbox can run in a child session; for MAA, that means the Arknights PC client.
+
+Your script is not listed? [Add it as a custom script](getting-started.md#add-a-custom-script).
 
 ## Next steps
 
@@ -46,6 +40,6 @@ Every project except M9A, NIKKEAutoScript, ALAS, AALC and BAAH can run in a chil
 
 ## Feedback and contributing
 
-Join the [QQ group](https://qm.qq.com/q/Da11K9ethe) or [open an issue](https://github.com/ok-oldking/ok-manager/issues) with a run report or log screenshot, after hiding personal information such as account names. Report problems with a script itself to the project listed above.
+Join the [community](https://ok-script.com/community/?project=ok-manager) or [open an issue](https://github.com/ok-oldking/ok-manager/issues) with a run report or log screenshot, after hiding personal information such as account names. Report problems with a script itself to the project listed above.
 
 To build the app or add a project, see the [developer documentation (Chinese)](https://github.com/ok-oldking/ok-manager/blob/main/docs/DEVELOPMENT.md).
