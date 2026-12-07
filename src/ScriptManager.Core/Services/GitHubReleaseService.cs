@@ -150,10 +150,23 @@ public sealed class GitHubReleaseService : IDisposable
             throw new InvalidOperationException($"Invalid GitHub repo '{source.Repo}'. Expected 'owner/repo'.");
         }
 
-        var release = await FetchReleaseDtoAsync(source.Repo.Trim(), source.IncludePrereleases, cancellationToken)
+        var repo = source.Repo.Trim();
+        var release = await FetchReleaseDtoAsync(repo, source.IncludePrereleases, cancellationToken)
             .ConfigureAwait(false);
 
         var matchedAsset = SelectBestAsset(release.Assets, source.AssetPattern);
+        if (matchedAsset is null && source.AssetReleaseLookback > 0)
+        {
+            // The newest release may only carry backend packages (e.g. a .whl) while the installable
+            // frontend stays on an older release; walk back until one carries a matching asset.
+            var older = await FindOlderReleaseWithAssetAsync(repo, source, cancellationToken).ConfigureAwait(false);
+            if (older is not null)
+            {
+                release = older;
+                matchedAsset = SelectBestAsset(older.Assets, source.AssetPattern);
+            }
+        }
+
         if (matchedAsset is null)
         {
             var available = string.Join(", ", release.Assets.Select(a => a.Name));
@@ -173,6 +186,41 @@ public sealed class GitHubReleaseService : IDisposable
             AssetSizeBytes = matchedAsset.Size,
             IsPrerelease = release.Prerelease
         };
+    }
+
+    /// <summary>
+    /// The newest of the latest <see cref="DownloadSource.AssetReleaseLookback"/> + 1 published releases
+    /// whose assets match the source's pattern; null when none does. Cached like the latest release, so
+    /// repeated update checks cost no extra API calls.
+    /// </summary>
+    private async Task<GitHubReleaseDto?> FindOlderReleaseWithAssetAsync(
+        string repo,
+        DownloadSource source,
+        CancellationToken cancellationToken)
+    {
+        var cacheKey = $"{repo}|{source.IncludePrereleases}|lookback:{source.AssetReleaseLookback}|{source.AssetPattern}";
+        if (_cache.TryGetValue(cacheKey, out var cached) && DateTimeOffset.UtcNow - cached.FetchedAt < CacheTtl)
+            return cached.Release;
+
+        // One page of 100 covers any sensible lookback even after drafts and prereleases are skipped.
+        using var response = await GetApiAsync($"https://api.github.com/repos/{repo}/releases?per_page=100", cancellationToken)
+            .ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            await ThrowApiErrorAsync(response, repo, cancellationToken).ConfigureAwait(false);
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        var releases = await JsonSerializer
+            .DeserializeAsync<List<GitHubReleaseDto>>(stream, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+
+        var found = releases?
+            .Where(r => !r.Draft && (source.IncludePrereleases || !r.Prerelease))
+            .Take(source.AssetReleaseLookback + 1)
+            .FirstOrDefault(r => SelectBestAsset(r.Assets, source.AssetPattern) is not null);
+
+        if (found is not null)
+            _cache[cacheKey] = (found, DateTimeOffset.UtcNow);
+        return found;
     }
 
     /// <summary>Latest published release of <paramref name="repo"/> ("owner/name"), including its notes and asset digests.</summary>

@@ -90,6 +90,15 @@ public sealed class DownloadSource
     /// When extracting archives, flatten a single top-level directory if present.
     /// </summary>
     public bool StripTopLevelDirectory { get; set; } = true;
+
+    /// <summary>
+    /// When no asset of the latest release matches <see cref="AssetPattern"/>, look back through this many
+    /// older releases for one that does. Projects whose frontend and backend ship separately keep the
+    /// installable frontend on an older release while the newest one only carries backend packages
+    /// (for example Whimbox: <c>whimbox_app-setup-*.exe</c> on 3.2.2, a backend <c>.whl</c> on 3.2.3).
+    /// 0 keeps the latest-release-only behaviour.
+    /// </summary>
+    public int AssetReleaseLookback { get; set; }
 }
 
 public sealed class ScriptManifest

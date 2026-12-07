@@ -1,0 +1,32 @@
+{
+  "id": "whimbox",
+  "name": "奇想盒",
+  "description": "《无限暖暖》自动化助手，前端为独立客户端，后端按 wheel 包更新。",
+  "nameI18n": {
+    "en": "Whimbox (Infinity Nikki)",
+    "zh-Hant": "奇想盒（無限暖暖）"
+  },
+  "descriptionI18n": {
+    "en": "Automation assistant for Infinity Nikki. The frontend is a standalone client; the backend updates as a wheel package.",
+    "zh-Hant": "《無限暖暖》自動化助手，前端為獨立客戶端，後端以 wheel 套件更新。"
+  },
+  "category": "游戏自动化",
+  "icon": "icons/whimbox.png",
+  "homepageUrl": "https://nikkigallery.vip/whimbox/",
+  "sources": [
+    {
+      "type": "GitHubRelease",
+      "repo": "nikkigallery/Whimbox",
+      "assetPattern": "whimbox_app-setup-*.exe",
+      "includePrereleases": false,
+      "installerType": "Nsis",
+      "assetReleaseLookback": 5
+    }
+  ],
+  "installDirectory": "installed/whimbox",
+  "executable": "whimbox_app.exe",
+  "arguments": "",
+  "workingDirectory": "",
+  "outputEncoding": "utf-8",
+  "requiresAdmin": true
+}

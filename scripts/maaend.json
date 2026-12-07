@@ -1,0 +1,35 @@
+{
+  "id": "maaend",
+  "name": "MaaEnd（终末地小助手）",
+  "description": "《明日方舟：终末地》自动化助手，覆盖日常、基建、采集等任务。",
+  "nameI18n": {
+    "en": "MaaEnd (Arknights: Endfield)",
+    "zh-Hant": "MaaEnd（終末地小助手）"
+  },
+  "descriptionI18n": {
+    "en": "Automation assistant for Arknights: Endfield, covering daily tasks, base management and gathering.",
+    "zh-Hant": "《明日方舟：終末地》自動化助手，涵蓋日常、基建、採集等任務。"
+  },
+  "category": "游戏自动化",
+  "icon": "icons/maaend.png",
+  "homepageUrl": "https://maaend.com/",
+  "sources": [
+    {
+      "type": "GitHubRelease",
+      "repo": "MaaEnd/MaaEnd",
+      "assetPattern": "MaaEnd-win-x86_64-*.zip",
+      "includePrereleases": false,
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    }
+  ],
+  "installDirectory": "installed/maaend",
+  "executable": "MaaEnd.exe",
+  "arguments": "",
+  "workingDirectory": "",
+  "outputEncoding": "utf-8",
+  "gameWindow": {
+    "process": "Endfield.exe"
+  },
+  "requiresAdmin": true
+}
