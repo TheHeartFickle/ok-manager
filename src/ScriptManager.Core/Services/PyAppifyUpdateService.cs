@@ -279,14 +279,20 @@ public sealed partial class PyAppifyUpdateService
             await GitIn(tempRepo, app, new[] { "update-ref", "--no-deref", "HEAD", commit }, ct).ConfigureAwait(false);
             // Index = installed version; working files are left as they are.
             await GitIn(tempRepo, app, new[] { "reset", "--quiet", "--mixed" }, ct).ConfigureAwait(false);
+
+            // Replace any incomplete/empty repo directory or stray file left behind at app.RepoDir.
+            if (Directory.Exists(app.RepoDir))
+                await UninstallService.DeleteDirectoryAsync(app.RepoDir, ct).ConfigureAwait(false);
+            else if (File.Exists(app.RepoDir))
+                File.Delete(app.RepoDir);
+
+            Directory.Move(tempRepo, app.RepoDir);
         }
         catch
         {
             try { await UninstallService.DeleteDirectoryAsync(tempRepo, CancellationToken.None).ConfigureAwait(false); } catch { }
             throw;
         }
-
-        Directory.Move(tempRepo, app.RepoDir);
     }
 
     private Task FetchTagAsync(PyAppifyApp app, string tag, CancellationToken ct)
