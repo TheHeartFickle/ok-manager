@@ -28,14 +28,28 @@ public static class ChildSessionProcessLauncher
     private const int TokenLinkedToken = 19;
     private const int TokenElevationTypeLimited = 3;
 
-    public static (bool Success, int Pid, string Message) LaunchInSession(
+    public sealed record SessionLaunchResult(bool Success, int Pid, string Message, bool Elevated)
+    {
+        public static SessionLaunchResult Fail(string message) => new(false, 0, message, Elevated: false);
+    }
+
+    /// <summary>
+    /// A direct launch that succeeded with an unelevated token must not satisfy callers that need an
+    /// elevated agent (scripts whose exe manifests require Administrator would fail with error 740).
+    /// Returns true only when the direct launch is good enough and the SYSTEM task/service fallbacks
+    /// can be skipped.
+    /// </summary>
+    public static bool ShouldKeepDirectLaunch(bool directSuccess, bool directElevated, bool callerIsAdministrator)
+        => directSuccess && (directElevated || !callerIsAdministrator);
+
+    public static SessionLaunchResult LaunchInSession(
         uint targetSessionId,
         string executablePath,
         string arguments,
         string? workingDirectory = null)
     {
         if (!File.Exists(executablePath))
-            return (false, 0, $"未找到代理可执行文件: {executablePath}");
+            return SessionLaunchResult.Fail($"未找到代理可执行文件: {executablePath}");
 
         TryEnablePrivilege("SeDebugPrivilege");
         TryEnablePrivilege("SeAssignPrimaryTokenPrivilege");
@@ -63,7 +77,7 @@ public static class ChildSessionProcessLauncher
 
         var anchorPids = FindInteractiveProcessesInSession(targetSessionId);
         if (anchorPids.Count == 0)
-            return (false, 0, $"在子会话 #{targetSessionId} 中尚未找到交互式桌面进程（explorer.exe/sihost.exe）。");
+            return SessionLaunchResult.Fail($"在子会话 #{targetSessionId} 中尚未找到交互式桌面进程（explorer.exe/sihost.exe）。");
 
         string lastError = "未尝试启动。";
         foreach (var anchorPid in anchorPids)
@@ -74,10 +88,10 @@ public static class ChildSessionProcessLauncher
             lastError = attempt.Message;
         }
 
-        return (false, 0, lastError);
+        return SessionLaunchResult.Fail(lastError);
     }
 
-    private static (bool Success, int Pid, string Message) LaunchFromAnchorPid(
+    private static SessionLaunchResult LaunchFromAnchorPid(
         int anchorPid,
         uint targetSessionId,
         string commandLine,
@@ -90,10 +104,10 @@ public static class ChildSessionProcessLauncher
         {
             hProcess = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)anchorPid);
             if (hProcess == IntPtr.Zero)
-                return (false, 0, $"OpenProcess(PID {anchorPid}) failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+                return SessionLaunchResult.Fail($"OpenProcess(PID {anchorPid}) failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
 
             if (!OpenProcessToken(hProcess, TOKEN_DUPLICATE | TOKEN_QUERY, out hToken))
-                return (false, 0, $"OpenProcessToken(PID {anchorPid}) failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+                return SessionLaunchResult.Fail($"OpenProcessToken(PID {anchorPid}) failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
 
             return LaunchFromToken(hToken, targetSessionId, commandLine, workDir);
         }
@@ -104,7 +118,7 @@ public static class ChildSessionProcessLauncher
         }
     }
 
-    private static (bool Success, int Pid, string Message) LaunchFromToken(
+    private static SessionLaunchResult LaunchFromToken(
         IntPtr hToken,
         uint targetSessionId,
         string commandLine,
@@ -117,8 +131,9 @@ public static class ChildSessionProcessLauncher
         // token: scripts would run with the wrong profile, registry hive and credentials.
         var account = GetTokenUserSid(hToken);
         if (!IsUserAccountSid(account))
-            return (false, 0, $"子会话 #{targetSessionId} 的用户令牌尚未就绪（当前令牌账户: {account?.Value ?? "未知"}）。");
+            return SessionLaunchResult.Fail($"子会话 #{targetSessionId} 的用户令牌尚未就绪（当前令牌账户: {account?.Value ?? "未知"}）。");
 
+        string? elevatedFailure = null;
         try
         {
             // Anchor processes like explorer.exe (and WTSQueryUserToken) return a filtered (non-elevated)
@@ -129,12 +144,23 @@ public static class ChildSessionProcessLauncher
                 var elevatedResult = TryLaunchWithToken(hLinkedToken, targetSessionId, commandLine, workDir, elevated: true);
                 if (elevatedResult.Success)
                     return elevatedResult;
+                elevatedFailure = elevatedResult.Message;
             }
 
             if (!DuplicateTokenEx(hToken, MAXIMUM_ALLOWED, IntPtr.Zero, SecurityImpersonation, TokenPrimary, out hPrimaryToken))
-                return (false, 0, $"DuplicateTokenEx failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+                return SessionLaunchResult.Fail($"DuplicateTokenEx failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
 
-            return TryLaunchWithToken(hPrimaryToken, targetSessionId, commandLine, workDir, elevated: false);
+            var unelevated = TryLaunchWithToken(hPrimaryToken, targetSessionId, commandLine, workDir, elevated: false);
+            // Surface why the elevated launch did not happen instead of silently hiding it behind the
+            // filtered token: the caller decides whether to keep the unelevated agent or escalate.
+            if (unelevated.Success && elevatedFailure is not null)
+            {
+                unelevated = unelevated with
+                {
+                    Message = $"代理已用非提权令牌启动；提权令牌启动此前失败：{elevatedFailure}"
+                };
+            }
+            return unelevated;
         }
         finally
         {
@@ -235,7 +261,7 @@ public static class ChildSessionProcessLauncher
         }
     }
 
-    private static (bool Success, int Pid, string Message) TryLaunchWithToken(
+    private static SessionLaunchResult TryLaunchWithToken(
         IntPtr hPrimaryToken,
         uint targetSessionId,
         string commandLine,
@@ -274,11 +300,11 @@ public static class ChildSessionProcessLauncher
                 var pid = pi.dwProcessId;
                 CloseHandle(pi.hThread);
                 CloseHandle(pi.hProcess);
-                return (true, pid, $"已在子会话 #{targetSessionId} 中启动代理进程{suffix}（PID {pid}）。");
+                return new SessionLaunchResult(true, pid, $"已在子会话 #{targetSessionId} 中启动代理进程{suffix}（PID {pid}）。", elevated);
             }
 
             var errAsUser = Marshal.GetLastWin32Error();
-            return (false, 0,
+            return SessionLaunchResult.Fail(
                 $"无法直接通过 CreateProcessAsUser 在子会话 #{targetSessionId} 中启动代理（错误码 {errAsUser}）。");
         }
         finally
@@ -301,12 +327,19 @@ public static class ChildSessionProcessLauncher
     {
         var args = $"--pipe \"{pipeName}\"";
         var direct = LaunchInSession(targetSessionId, agentExePath, args);
-        if (direct.Success)
+        var isAdmin = ChildSessionEnvironmentService.IsAdministrator();
+        if (ShouldKeepDirectLaunch(direct.Success, direct.Elevated, isAdmin))
         {
             return (true, direct.Message);
         }
 
-        if (ChildSessionEnvironmentService.IsAdministrator())
+        // A direct launch with an unelevated token still leaves the door open: escalate to the
+        // SYSTEM task/service paths so scripts whose exe requires Administrator work (740 otherwise).
+        // The unelevated agent already holds the pipe connection, so it must go first.
+        if (direct.Success && !direct.Elevated)
+            TryStopProcess(direct.Pid);
+        var unelevatedLaunch = direct.Success ? direct : null;
+        if (isAdmin)
         {
             var taskResult = await LaunchViaOneShotSystemTaskAsync(
                 targetSessionId,
@@ -326,6 +359,9 @@ public static class ChildSessionProcessLauncher
                 cancellationToken).ConfigureAwait(false);
             if (serviceResult.Success)
                 return serviceResult;
+
+            if (unelevatedLaunch is not null)
+                return (true, $"{unelevatedLaunch.Message}；提权回退失败，代理保持非管理员: {serviceResult.Message}");
 
             return (false, $"{taskResult.Message}；备选临时系统服务也启动失败: {serviceResult.Message}");
         }
@@ -442,6 +478,20 @@ public static class ChildSessionProcessLauncher
             {
                 // Best effort cleanup.
             }
+        }
+    }
+
+    private static void TryStopProcess(int pid)
+    {
+        try
+        {
+            using var proc = Process.GetProcessById(pid);
+            if (!proc.HasExited)
+                proc.Kill();
+        }
+        catch
+        {
+            // Best effort: the agent may have exited on its own.
         }
     }
 

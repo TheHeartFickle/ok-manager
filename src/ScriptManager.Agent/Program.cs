@@ -215,14 +215,31 @@ internal static class Program
                 }
             };
 
-            if (!process.Start())
+            try
             {
+                if (!process.Start())
+                {
+                    await SendAsync(new AgentMessage
+                    {
+                        Type = AgentMessageType.ScriptExited,
+                        ScriptId = scriptId,
+                        ExitCode = -1,
+                        Message = "Process.Start returned false in Child Session."
+                    }).ConfigureAwait(false);
+                    return;
+                }
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 740)
+            {
+                // ERROR_ELEVATION_REQUIRED: the script's exe manifest requires Administrator but this
+                // agent was started with an unelevated token.
                 await SendAsync(new AgentMessage
                 {
                     Type = AgentMessageType.ScriptExited,
                     ScriptId = scriptId,
                     ExitCode = -1,
-                    Message = "Process.Start returned false in Child Session."
+                    Message = $"「{executable}」需要管理员权限运行，但子会话代理未以管理员身份启动。" +
+                              "请在项目卡中改用主桌面模式运行，或重试连接子会话以让代理以管理员身份进入。"
                 }).ConfigureAwait(false);
                 return;
             }

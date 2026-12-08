@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using ScriptManager.App.Services;
 using ScriptManager.Core.Services;
 using ScriptManager.Win32;
@@ -121,7 +121,8 @@ sealed class Program
     private static bool RunLaunchChildAgent(uint sessionId, string pipeName)
     {
         var paths = new AppPaths();
-        (bool Success, int Pid, string Message) result = (false, 0, "尚未尝试启动。");
+        ChildSessionProcessLauncher.SessionLaunchResult result =
+            new(false, 0, "尚未尝试启动。", Elevated: false);
         var deadline = DateTimeOffset.UtcNow.AddSeconds(12);
         while (DateTimeOffset.UtcNow < deadline)
         {
