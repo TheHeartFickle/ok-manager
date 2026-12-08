@@ -6,6 +6,7 @@ using Xunit;
 
 namespace ScriptManager.Tests;
 
+[Collection(GlobalLanguageCollection.Name)]
 public sealed class LocalizationTests : IDisposable
 {
     private readonly AppLanguage _originalLanguage = Loc.CurrentLanguage;

@@ -15,6 +15,9 @@ public sealed class SingleInstanceGuard : IDisposable
     public const string ActivateCommand = "ACTIVATE";
     public const string ActivateAndRunQueueCommand = "ACTIVATE_AND_RUN_QUEUE";
 
+    /// <summary>Written back by the primary once it has read a command.</summary>
+    private const byte AckByte = 0x06;
+
     private readonly Mutex _mutex;
     private readonly string _pipeName;
     private readonly bool _ownsMutex;
@@ -115,7 +118,7 @@ public sealed class SingleInstanceGuard : IDisposable
 
     /// <summary>
     /// Sends a command (e.g. <see cref="ActivateCommand"/>) to an already-running primary instance.
-    /// Returns true if the message was delivered.
+    /// Returns true once the primary has read the command and acknowledged it.
     /// </summary>
     public static bool NotifyExistingInstance(
         string command = ActivateCommand,
@@ -127,12 +130,19 @@ public sealed class SingleInstanceGuard : IDisposable
 
         try
         {
-            using var client = new NamedPipeClientStream(".", resolvedPipeName, PipeDirection.Out, PipeOptions.None);
+            using var client = new NamedPipeClientStream(".", resolvedPipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
             client.Connect(connectTimeoutMs);
             var bytes = Encoding.UTF8.GetBytes(command + "\n");
             client.Write(bytes, 0, bytes.Length);
             client.Flush();
-            return true;
+
+            // Stay connected until the primary has read the command. Closing right after the write can
+            // drop it: if the client disconnects before the server's ConnectNamedPipe returns, Windows
+            // fails the connection with ERROR_NO_DATA and the buffered command is lost.
+            using var ackCts = new CancellationTokenSource(connectTimeoutMs);
+            var ack = new byte[1];
+            var read = client.ReadAsync(ack, ackCts.Token).AsTask().GetAwaiter().GetResult();
+            return read == 1 && ack[0] == AckByte;
         }
         catch
         {
@@ -180,6 +190,16 @@ public sealed class SingleInstanceGuard : IDisposable
                 var line = await reader.ReadLineAsync(ct).ConfigureAwait(false);
                 if (!string.IsNullOrWhiteSpace(line))
                 {
+                    try
+                    {
+                        await server.WriteAsync(new[] { AckByte }, ct).ConfigureAwait(false);
+                        await server.FlushAsync(ct).ConfigureAwait(false);
+                    }
+                    catch (IOException)
+                    {
+                        // The sender gave up waiting; the command was still read, so handle it.
+                    }
+
                     try
                     {
                         onCommand(line.Trim());
@@ -251,12 +271,12 @@ public sealed class SingleInstanceGuard : IDisposable
 
         return NamedPipeServerStreamAcl.Create(
             pipeName,
-            PipeDirection.In,
+            PipeDirection.InOut,
             maxNumberOfServerInstances: 1,
             PipeTransmissionMode.Byte,
             PipeOptions.Asynchronous,
             inBufferSize: 1024,
-            outBufferSize: 0,
+            outBufferSize: 16,
             security);
     }
 

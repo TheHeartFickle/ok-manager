@@ -9,6 +9,7 @@ using ScriptManager.Core.Services.Notifications;
 
 namespace ScriptManager.Tests;
 
+[Collection(GlobalLanguageCollection.Name)]
 public sealed class NotificationTests : IDisposable
 {
     private readonly AppLanguage _originalLanguage = Loc.CurrentLanguage;
