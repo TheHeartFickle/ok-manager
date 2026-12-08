@@ -227,7 +227,15 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 LogsVm.EnsureScriptFilter(script.Id);
             }
 
-            _logHub.LogInfo("system", Loc.Format("Main_StartedLog", Loc.AppName, ScriptsVm.Scripts.Count), Loc.Get("Common_System"));
+            _logHub.LogInfo(
+                "system",
+                Loc.Format(
+                    "Main_StartedLog",
+                    Loc.AppName,
+                    AppUpdateService.CurrentVersion,
+                    ChildSessionEnvironmentService.FormatSystemDiagnosticSummary(_childSystemSupport),
+                    ScriptsVm.Scripts.Count),
+                Loc.Get("Common_System"));
             AnnounceVersionChange();
             StartDayRolloverMonitor();
         });

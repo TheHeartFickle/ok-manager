@@ -464,7 +464,7 @@ internal static partial class Translations
         ["Install_FetchingVersion"] = "Fetching version info...",
         ["Install_Failed"] = "Installation failed",
         ["Install_Cancelling"] = "Cancelling...",
-        ["Main_StartedLog"] = "{0} started with {1} project(s).",
+        ["Main_StartedLog"] = "{0} {1} started ({2}) with {3} project(s).",
         ["Main_DetectedAppOne"] = "Auto-detected installed project \"{0}\".",
         ["Main_DetectedAppMany"] = "Auto-detected {0} installed projects.",
         ["Main_UpdatedFromTo"] = "{0} updated from v{1} to v{2}.",

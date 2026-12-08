@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Net;
+using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.ServiceProcess;
@@ -322,12 +324,26 @@ public sealed class ChildSessionEnvironmentService
     }
 
     /// <summary>
+    /// Formats a compact OS summary for logs (display name, EditionID, build, and Home flag when applicable).
+    /// </summary>
+    public static string FormatSystemDiagnosticSummary(ChildSessionSystemSupport? support = null)
+    {
+        support ??= CheckSystemSupport();
+        var editionPart = string.IsNullOrWhiteSpace(support.EditionId) ? string.Empty : $", EditionID={support.EditionId}";
+        var homePart = support.IsHomeEdition ? ", Home" : string.Empty;
+        return $"{support.OsDisplayName}{editionPart}{homePart}, Build={Environment.OSVersion.Version.Build}";
+    }
+
+    /// <summary>
     /// One log line about the Remote Desktop service, written when a Child Session connection fails,
-    /// so a log shows what to look at: service state, ServiceDll, child sessions, port and policies.
+    /// so a log shows what to look at: OS edition, service state, ServiceDll, child sessions, port, listener and policies.
     /// </summary>
     public static string DescribeRdpServiceState()
     {
-        var parts = new List<string>();
+        var parts = new List<string>
+        {
+            $"系统={FormatSystemDiagnosticSummary()}"
+        };
         try
         {
             using var sc = new ServiceController("TermService");
@@ -351,11 +367,48 @@ public sealed class ChildSessionEnvironmentService
             parts.Add("子会话=查询失败");
         }
 
-        parts.Add($"RDP-Tcp 端口={ReadRegistryValue(TerminalServerSubKey + @"\WinStations\RDP-Tcp", "PortNumber") ?? "未设置"}");
+        var portStr = ReadRegistryValue(TerminalServerSubKey + @"\WinStations\RDP-Tcp", "PortNumber");
+        parts.Add($"RDP-Tcp 端口={portStr ?? "未设置"}");
+        parts.Add($"fEnableWinStation={ReadRegistryValue(TerminalServerSubKey + @"\WinStations\RDP-Tcp", "fEnableWinStation") ?? "未设置"}");
+
+        var port = int.TryParse(portStr, out var parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 3389;
+        parts.Add($"端口{port}监听={DescribeTcpPortListening(port)}");
+        parts.Add($"localhost解析={DescribeLocalhostResolution()}");
+
         parts.Add($"fDenyTSConnections={ReadRegistryValue(TerminalServerSubKey, "fDenyTSConnections") ?? "未设置"}"
                   + $"（组策略 {ReadRegistryValue(TerminalServicesPolicySubKey, "fDenyTSConnections") ?? "未设置"}）");
         parts.Add($"LimitBlankPasswordUse={ReadRegistryValue(@"SYSTEM\CurrentControlSet\Control\Lsa", "LimitBlankPasswordUse") ?? "未设置"}");
         return string.Join("；", parts);
+    }
+
+    private static string DescribeTcpPortListening(int port)
+    {
+        try
+        {
+            var listeners = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
+            var matching = listeners.Where(ep => ep.Port == port).Select(ep => ep.Address.ToString()).Distinct().ToArray();
+            return matching.Length > 0 ? $"是({string.Join(",", matching)})" : "否";
+        }
+        catch (Exception ex)
+        {
+            return $"查询失败({ex.Message})";
+        }
+    }
+
+    private static string DescribeLocalhostResolution()
+    {
+        try
+        {
+            var addresses = Dns.GetHostAddresses("localhost");
+            if (addresses.Length == 0) return "空";
+            var hasNonLoopback = addresses.Any(ip => !IPAddress.IsLoopback(ip));
+            var list = string.Join(",", addresses.Select(ip => ip.ToString()));
+            return hasNonLoopback ? $"{list}（含非回环地址！）" : list;
+        }
+        catch (Exception ex)
+        {
+            return $"失败({ex.Message})";
+        }
     }
 
     private static string? ReadRegistryValue(string subKey, string name)

@@ -464,7 +464,7 @@ internal static partial class Translations
         ["Install_FetchingVersion"] = "正在获取版本信息...",
         ["Install_Failed"] = "安装失败",
         ["Install_Cancelling"] = "正在取消...",
-        ["Main_StartedLog"] = "{0} 已启动，已添加 {1} 个项目。",
+        ["Main_StartedLog"] = "{0} {1} 已启动（{2}），已添加 {3} 个项目。",
         ["Main_DetectedAppOne"] = "自动检测到已安装项目「{0}」。",
         ["Main_DetectedAppMany"] = "自动检测到 {0} 个已安装项目。",
         ["Main_UpdatedFromTo"] = "{0} 已从 v{1} 更新到 v{2}。",
