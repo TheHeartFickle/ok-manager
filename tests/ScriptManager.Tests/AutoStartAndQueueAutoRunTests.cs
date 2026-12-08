@@ -193,4 +193,26 @@ public sealed class AutoStartAndQueueAutoRunTests
         Assert.Equal("--autostart", doc.Descendants(ns + "Exec").Single().Element(ns + "Arguments")?.Value);
         Assert.Equal(@"C:\OK-Manager", doc.Descendants(ns + "Exec").Single().Element(ns + "WorkingDirectory")?.Value);
     }
+
+    [Fact]
+    public void QueueAutoRunScheduler_ShouldSkipAutoStart_OnlyWhenCompletedAndExitedToday()
+    {
+        var offset = TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 12, 8, 10, 0, 0));
+        var sameDay = new DateTimeOffset(2026, 12, 8, 10, 0, 0, offset);
+        var beforeNextReset = new DateTimeOffset(2026, 12, 9, 4, 30, 0, offset);
+        var afterNextReset = new DateTimeOffset(2026, 12, 9, 5, 1, 0, offset);
+
+        // Completed today AND exited today -> skip auto-start
+        Assert.True(QueueAutoRunScheduler.ShouldSkipAutoStart("2026-12-08", "2026-12-08", sameDay, dailyResetHour: 5));
+        // Still before 05:00 reset -> still logical day 2026-12-08 -> skip auto-start
+        Assert.True(QueueAutoRunScheduler.ShouldSkipAutoStart("2026-12-08", "2026-12-08", beforeNextReset, dailyResetHour: 5));
+        // Past 05:00 reset -> new logical day 2026-12-09 -> do not skip
+        Assert.False(QueueAutoRunScheduler.ShouldSkipAutoStart("2026-12-08", "2026-12-08", afterNextReset, dailyResetHour: 5));
+
+        // Completed today, but app was NOT exited -> do not skip
+        Assert.False(QueueAutoRunScheduler.ShouldSkipAutoStart("2026-12-08", null, sameDay, dailyResetHour: 5));
+        // Exited today, but queue did NOT complete today -> do not skip
+        Assert.False(QueueAutoRunScheduler.ShouldSkipAutoStart("2026-12-07", "2026-12-08", sameDay, dailyResetHour: 5));
+        Assert.False(QueueAutoRunScheduler.ShouldSkipAutoStart(null, "2026-12-08", sameDay, dailyResetHour: 5));
+    }
 }

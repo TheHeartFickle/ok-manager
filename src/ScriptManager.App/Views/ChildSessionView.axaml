@@ -104,6 +104,29 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+
+            <!-- 子会话中不启动的计划任务 -->
+            <Border Classes="card">
+                <StackPanel Spacing="8">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding [Settings_LogonTasksTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+                        <TextBlock Text="{Binding [Settings_LogonTasksDesc], Source={x:Static loc:Loc.Instance}}"
+                                   Classes="muted" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding LogonTasks}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LogonTaskItem">
+                                <CheckBox IsChecked="{Binding IsBlocked}">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding LogonTasksStatus}"
+                               IsVisible="{Binding LogonTasksStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Classes="muted" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -209,6 +209,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (_disposed) return;
 
             AppState.CopyFrom(loadedState);
+            if (!string.IsNullOrEmpty(AppState.LastExitedAfterQueueLogicalDate))
+            {
+                AppState.LastExitedAfterQueueLogicalDate = null;
+                _ = StateStore.SaveAsync(AppState);
+            }
             SettingsVm.ApplyLoadedState();
             NotificationsVm.ApplyLoadedState();
             ChildSessionVm.ApplyLoadedState();
@@ -1101,6 +1106,17 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             _queueKeepAwake?.Dispose();
             _queueKeepAwake = null;
 
+            if (!wasCancelled && runItems.Count > 0)
+            {
+                var completedLogicalDate = QueueAutoRunScheduler.FormatLogicalDate(
+                    DailyResetSchedule.GetLogicalDate(DateTimeOffset.Now, AppState.DailyResetHour));
+                if (!string.Equals(AppState.LastCompletedQueueLogicalDate, completedLogicalDate, StringComparison.Ordinal))
+                {
+                    AppState.LastCompletedQueueLogicalDate = completedLogicalDate;
+                    await StateStore.SaveAsync(AppState);
+                }
+            }
+
             var scheduling = AppState.Scheduling;
             if (!wasCancelled && runItems.Count > 0 &&
                 scheduling.PowerAction != PostQueuePowerAction.None &&
@@ -1138,6 +1154,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         _logHub.LogInfo("system", Loc.Format("Sched_PowerExecutingLog", name), Loc.Get("Common_System"));
         await SchedulingVm.SaveNowAsync();
         await NotificationsVm.SaveNowAsync();
+        if (action == PostQueuePowerAction.Shutdown)
+            await MarkUserExitAsync();
         ReleasePreRunKeepAwake();
 
         var (ok, err) = await Task.Run(() => SystemPowerService.Execute(action));
@@ -1630,6 +1648,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         ActiveNavKey = "ChildSession";
         CurrentPage = ChildSessionVm;
         _ = RefreshChildEnvironmentAsync();
+        _ = ChildSessionVm.LoadLogonTasksAsync();
     }
 
     [RelayCommand]
@@ -1651,7 +1670,6 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private void SelectSettings()
     {
         SettingsVm.Reload();
-        _ = SettingsVm.LoadLogonTasksAsync();
         ActiveNavKey = "Settings";
         CurrentPage = SettingsVm;
     }
@@ -1806,6 +1824,30 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     public bool HasRunningTasks => QueueVm.IsQueueRunning || ScriptsVm.Scripts.Any(s => s.IsRunning);
+
+    /// <summary>
+    /// Records that the app was exited after today's queue completed, so a subsequent
+    /// Windows auto-start on the same logical day exits immediately.
+    /// </summary>
+    public async Task MarkUserExitAsync()
+    {
+        var now = DateTimeOffset.Now;
+        if (!QueueAutoRunScheduler.HasAlreadyAutoRunToday(
+                AppState.LastCompletedQueueLogicalDate,
+                now,
+                AppState.DailyResetHour))
+        {
+            return;
+        }
+
+        var today = QueueAutoRunScheduler.FormatLogicalDate(
+            DailyResetSchedule.GetLogicalDate(now, AppState.DailyResetHour));
+        if (!string.Equals(AppState.LastExitedAfterQueueLogicalDate, today, StringComparison.Ordinal))
+        {
+            AppState.LastExitedAfterQueueLogicalDate = today;
+            await StateStore.SaveAsync(AppState);
+        }
+    }
 
     public async Task ShutdownAsync()
     {

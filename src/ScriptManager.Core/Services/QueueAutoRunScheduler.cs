@@ -29,6 +29,18 @@ public static class QueueAutoRunScheduler
         return last.Value == today;
     }
 
+    /// <summary>
+    /// Returns true when Windows auto-start should exit immediately because a queue run already
+    /// completed during the current logical day and the app was subsequently exited that same day.
+    /// </summary>
+    public static bool ShouldSkipAutoStart(
+        string? lastCompletedQueueLogicalDate,
+        string? lastExitedAfterQueueLogicalDate,
+        DateTimeOffset now,
+        int dailyResetHour)
+        => HasAlreadyAutoRunToday(lastCompletedQueueLogicalDate, now, dailyResetHour) &&
+           HasAlreadyAutoRunToday(lastExitedAfterQueueLogicalDate, now, dailyResetHour);
+
     public static bool ShouldTrigger(
         QueueAutoRunMode mode,
         DateTimeOffset appStartedAt,

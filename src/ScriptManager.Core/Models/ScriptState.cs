@@ -94,6 +94,15 @@ public sealed class AppState
     /// <summary>Logical date (yyyy-MM-dd, respecting DailyResetHour) when the queue was last auto-run.</summary>
     public string? LastAutoQueueRunLogicalDate { get; set; }
 
+    /// <summary>Logical date (yyyy-MM-dd, respecting DailyResetHour) when a queue run last completed without cancellation.</summary>
+    public string? LastCompletedQueueLogicalDate { get; set; }
+
+    /// <summary>
+    /// Logical date (yyyy-MM-dd, respecting DailyResetHour) when the app was exited after a queue
+    /// completed that day; causes Windows auto-start on the same logical day to exit immediately.
+    /// </summary>
+    public string? LastExitedAfterQueueLogicalDate { get; set; }
+
     /// <summary>Legacy "shut down after the queue" switch; read once and moved into <see cref="Scheduling"/>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ShutdownAfterQueue { get; set; }
@@ -157,6 +166,8 @@ public sealed class AppState
         AutoCheckAppUpdate = source.AutoCheckAppUpdate;
         QueueAutoRunMode = source.QueueAutoRunMode;
         LastAutoQueueRunLogicalDate = source.LastAutoQueueRunLogicalDate;
+        LastCompletedQueueLogicalDate = source.LastCompletedQueueLogicalDate;
+        LastExitedAfterQueueLogicalDate = source.LastExitedAfterQueueLogicalDate;
         Scheduling = source.Scheduling?.Clone() ?? new SchedulingSettings();
         if (source.ShutdownAfterQueue && Scheduling.PowerAction == PostQueuePowerAction.None)
             Scheduling.PowerAction = PostQueuePowerAction.Shutdown;

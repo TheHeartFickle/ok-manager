@@ -1,11 +1,48 @@
 using System.Collections.ObjectModel;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ScriptManager.Core.Localization;
 using ScriptManager.Core.Models;
 using ScriptManager.Core.Services;
+using ScriptManager.Win32;
 
 namespace ScriptManager.App.ViewModels;
+
+/// <summary>A logon task the user can keep from starting while a child session logs on.</summary>
+public partial class LogonTaskItem : ObservableObject
+{
+    private readonly Action<LogonTaskItem> _changed;
+
+    public LogonTaskItem(string path, bool isBlocked, Action<LogonTaskItem> changed)
+    {
+        Path = path;
+        _isBlocked = isBlocked;
+        _changed = changed;
+    }
+
+    public string Path { get; }
+    /// <summary>
+    /// A short name: the last part of the task path, without a trailing {GUID} or user SID
+    /// (the full path is the tooltip).
+    /// </summary>
+    public string Name => ShortName(Path);
+
+    internal static string ShortName(string path)
+    {
+        var name = path.TrimEnd('\\');
+        name = name[(name.LastIndexOf('\\') + 1)..];
+        name = Regex.Replace(name, @"\{[0-9A-Fa-f-]{36}\}$", "");
+        name = Regex.Replace(name, @"-S-1-5-[0-9-]+$", "");
+        name = name.Trim(' ', '-', '_');
+        return name.Length > 0 ? name : path.Trim('\\');
+    }
+
+    [ObservableProperty]
+    private bool _isBlocked;
+
+    partial void OnIsBlockedChanged(bool value) => _changed(this);
+}
 
 public partial class ChildSessionViewModel : ViewModelBase
 {
@@ -341,5 +378,44 @@ public partial class ChildSessionViewModel : ViewModelBase
     {
         IsPreviewVisible = false;
         SetPreviewVisibilityHandler?.Invoke(false);
+    }
+
+    // ---- 子会话登录计划任务 ----
+
+    public ObservableCollection<LogonTaskItem> LogonTasks { get; } = new();
+
+    [ObservableProperty]
+    private string _logonTasksStatus = string.Empty;
+
+    /// <summary>Lists the user's logon tasks. Selected tasks stay listed even while disabled or missing.</summary>
+    public async Task LoadLogonTasksAsync()
+    {
+        try
+        {
+            var tasks = await Task.Run(() => new LogonTaskService().ListUserLogonTasks());
+            var blocked = _appState.ChildSessionBlockedTasks;
+            var paths = tasks.Where(t => t.Enabled).Select(t => t.Path)
+                .Union(blocked, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            LogonTasks.Clear();
+            foreach (var path in paths)
+                LogonTasks.Add(new LogonTaskItem(path, blocked.Contains(path, StringComparer.OrdinalIgnoreCase), OnLogonTaskChanged));
+            LogonTasksStatus = paths.Count == 0 ? Loc.Get("Settings_LogonTasksEmpty") : string.Empty;
+        }
+        catch (Exception ex)
+        {
+            LogonTasksStatus = Loc.Format("Settings_LogonTasksFailed", ex.Message);
+        }
+    }
+
+    private async void OnLogonTaskChanged(LogonTaskItem item)
+    {
+        var blocked = _appState.ChildSessionBlockedTasks
+            .Where(p => !string.Equals(p, item.Path, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (item.IsBlocked) blocked.Add(item.Path);
+        _appState.ChildSessionBlockedTasks = blocked;
+        await _stateStore.SaveAsync(_appState);
     }
 }

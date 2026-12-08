@@ -310,6 +310,7 @@ public partial class App : Application
                 return;
         }
 
+        await mainVm.MarkUserExitAsync();
         _isExiting = true;
         desktop.Shutdown();
     }
