@@ -114,12 +114,20 @@ public sealed class AppPaths
             return custom with { EnvironmentVariables = MergeEnvironment(custom.EnvironmentVariables, manifest.EnvironmentVariables) };
         }
 
-        if (manifest.IsOkScript && manifest.Source.Type != DownloadSourceType.GitCheckout)
+        if (manifest.IsOkScript)
         {
+            if (manifest.Source.Type == DownloadSourceType.GitCheckout)
+            {
+                return new ResolvedScriptLaunch(
+                    launcherPath,
+                    effectiveArgs,
+                    ResolveWorkingDirectory(manifest),
+                    MergeEnvironment(PyAppifyUpdateService.DisablePyAppifyEnvironment, manifest.EnvironmentVariables));
+            }
+
             var installDir = ResolveInstallDirectory(manifest);
             var direct = PyAppifyUpdateService.TryResolveDirectLaunch(
                 installDir,
-                File.Exists(launcherPath) ? launcherPath : null,
                 effectiveArgs);
             if (direct is not null)
                 return direct with { EnvironmentVariables = MergeEnvironment(direct.EnvironmentVariables, manifest.EnvironmentVariables) };

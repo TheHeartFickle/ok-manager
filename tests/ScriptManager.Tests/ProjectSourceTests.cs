@@ -161,9 +161,12 @@ public sealed class ProjectSourceTests : IDisposable
         Assert.Equal(workingDir, guiLaunch.WorkingDirectory);
         Assert.NotNull(guiLaunch.EnvironmentVariables);
         Assert.Equal("1", guiLaunch.EnvironmentVariables!["PYTHONNOUSERSITE"]);
-        Assert.Equal("v3.9.1", guiLaunch.EnvironmentVariables["PYAPPIFY_APP_VERSION"]);
-        Assert.Equal("Global", guiLaunch.EnvironmentVariables["PYAPPIFY_APP_PROFILE"]);
-        Assert.Equal(exeLauncher, guiLaunch.EnvironmentVariables["PYAPPIFY_EXECUTABLE"]);
+        Assert.Equal("1", guiLaunch.EnvironmentVariables["OK_DISABLE_PYAPPIFY"]);
+        Assert.Equal("0", guiLaunch.EnvironmentVariables["PYAPPIFY_VERSION"]);
+        Assert.False(guiLaunch.EnvironmentVariables.ContainsKey("PYAPPIFY_EXECUTABLE"));
+        Assert.False(guiLaunch.EnvironmentVariables.ContainsKey("PYAPPIFY_APP_VERSION"));
+        Assert.False(guiLaunch.EnvironmentVariables.ContainsKey("PYAPPIFY_APP_STARTING_VERSION"));
+        Assert.False(guiLaunch.EnvironmentVariables.ContainsKey("PYAPPIFY_APP_PROFILE"));
 
         var taskLaunch = paths.ResolveLaunch(local, "-t 1 -e --headless");
         Assert.Equal(pythonExe, taskLaunch.ExecutablePath);

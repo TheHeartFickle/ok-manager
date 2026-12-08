@@ -50,13 +50,29 @@ public sealed partial class PyAppifyUpdateService
     }
 
     /// <summary>
+    /// Environment variables that disable PyAppify update checks and launcher interactions when
+    /// launching an ok-script app directly with Python:
+    /// <list type="bullet">
+    /// <item><c>OK_DISABLE_PYAPPIFY=1</c>: cleanly disables PyAppify updates, launcher settings, and shortcut creation in newer ok-script versions;</item>
+    /// <item><c>PYAPPIFY_VERSION=0</c>: fallback for older ok-script versions so <c>pyappify.updates.uses_launcher()</c> is true while <c>is_supported_pyappify_version("0")</c> is false, preventing both launcher API calls and standalone Dulwich update checks.</item>
+    /// </list>
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> DisablePyAppifyEnvironment =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["OK_DISABLE_PYAPPIFY"] = "1",
+            ["PYAPPIFY_VERSION"] = "0"
+        };
+
+    /// <summary>
     /// Resolves a direct Python launch (<c>data/apps/&lt;name&gt;/python/python.exe -X utf8 -u "&lt;main_script&gt;"</c>)
     /// for a pyappify-installed ok-script project so it runs without invoking the wrapper <c>.exe</c> or <c>.cmd</c>.
+    /// Sets <see cref="DisablePyAppifyEnvironment"/> and omits all other <c>PYAPPIFY_*</c> variables so the app
+    /// does not run update checks or re-launch the pyappify executable.
     /// Returns null when the bundled Python interpreter or main script is not present.
     /// </summary>
     public static ResolvedScriptLaunch? TryResolveDirectLaunch(
         string installRoot,
-        string? launcherPath = null,
         string? extraArguments = null)
     {
         if (string.IsNullOrWhiteSpace(installRoot) || !Directory.Exists(installRoot))
@@ -67,19 +83,15 @@ public sealed partial class PyAppifyUpdateService
             return null;
 
         string? mainScript = null;
-        string? currentVersion = null;
-        string? currentProfile = null;
 
         try
         {
             var root = JsonNode.Parse(File.ReadAllText(app.AppJsonPath));
-            currentVersion = (string?)root?["current_version"];
             var profiles = root?["profiles"]?.AsArray().OfType<JsonObject>().ToList();
             if (profiles is { Count: > 0 })
             {
                 var currentName = (string?)root?["current_profile"];
                 var current = profiles.FirstOrDefault(p => (string?)p["name"] == currentName) ?? profiles[0];
-                currentProfile = (string?)current["name"] ?? currentName;
                 var ownMain = (string?)current["main_script"];
                 mainScript = !string.IsNullOrWhiteSpace(ownMain) ? ownMain : (string?)profiles[0]["main_script"];
             }
@@ -112,18 +124,8 @@ public sealed partial class PyAppifyUpdateService
             ["PYTHONUTF8"] = "1",
             ["PYTHONIOENCODING"] = "utf-8"
         };
-
-        if (!string.IsNullOrWhiteSpace(currentVersion))
-        {
-            env["PYAPPIFY_APP_VERSION"] = currentVersion.Trim();
-            env["PYAPPIFY_APP_STARTING_VERSION"] = currentVersion.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(currentProfile))
-            env["PYAPPIFY_APP_PROFILE"] = currentProfile.Trim();
-
-        if (!string.IsNullOrWhiteSpace(launcherPath))
-            env["PYAPPIFY_EXECUTABLE"] = launcherPath;
+        foreach (var (key, value) in DisablePyAppifyEnvironment)
+            env[key] = value;
 
         return new ResolvedScriptLaunch(app.PythonExe, fullArgs, app.WorkingDir, env);
     }
