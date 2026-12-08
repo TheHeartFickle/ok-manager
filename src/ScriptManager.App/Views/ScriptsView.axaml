@@ -260,6 +260,12 @@
                                                           ItemsSource="{Binding AvailableSessionModes}"
                                                           SelectedItem="{Binding SelectedSessionModeOption}"
                                                           ToolTip.Tip="{Binding [Scripts_SessionModeTooltip], Source={x:Static loc:Loc.Instance}}" />
+                                                <TextBox Width="110"
+                                                         VerticalAlignment="Center"
+                                                         PlaceholderText="{Binding [Scripts_QueueTimeoutWatermark], Source={x:Static loc:Loc.Instance}}"
+                                                         Text="{Binding QueueTimeoutInput}"
+                                                         Classes.error="{Binding IsQueueTimeoutInvalid}"
+                                                         ToolTip.Tip="{Binding QueueTimeoutTooltip}" />
                                                 <Button MinWidth="136"
                                                         MaxWidth="240"
                                                         VerticalAlignment="Center"

@@ -127,6 +127,7 @@ public partial class ScriptItemViewModel : ViewModelBase
             .ToList() ?? new List<string>();
 
         _savedQueueTask = state?.QueueTask;
+        LoadQueueTimeoutFromState(state);
         _lastReportPath = state?.LastReportPath is { } report && File.Exists(report) ? report : null;
 
         GameResolution? savedResize = null;
@@ -747,6 +748,49 @@ public partial class ScriptItemViewModel : ViewModelBase
     }
 
     public bool ShowTaskPicker => IsInQueue && HasOneTimeTasks;
+
+    // ---- Queue: per-project run timeout, typed as free-form minutes ----
+
+    /// <summary>Raw user input; empty = no limit. Invalid input is shown but never saved or applied.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(QueueTimeoutStateValue))]
+    [NotifyPropertyChangedFor(nameof(QueueTimeoutMinutes))]
+    [NotifyPropertyChangedFor(nameof(IsQueueTimeoutInvalid))]
+    [NotifyPropertyChangedFor(nameof(QueueTimeoutTooltip))]
+    private string _queueTimeoutInput = string.Empty;
+
+    partial void OnQueueTimeoutInputChanged(string value)
+        => QueueTimeoutInputChanged?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Raised after the user edits the timeout; the host saves the (valid) value.</summary>
+    public event EventHandler? QueueTimeoutInputChanged;
+
+    public bool IsQueueTimeoutInvalid => !QueueTimeout.TryParseMinutes(QueueTimeoutInput, out _, out _);
+
+    /// <summary>Shows the reason when invalid; otherwise the field hint.</summary>
+    public string QueueTimeoutTooltip
+        => IsQueueTimeoutInvalid ? Loc.Get("Scripts_QueueTimeoutInvalid") : Loc.Get("Scripts_QueueTimeoutTooltip");
+
+    /// <summary>Validated value for <see cref="InstalledScriptState.QueueTimeoutMinutes"/>; null = no limit.</summary>
+    public int? QueueTimeoutStateValue
+    {
+        get
+        {
+            QueueTimeout.TryParseMinutes(QueueTimeoutInput, out var minutes, out _);
+            return minutes;
+        }
+    }
+
+    /// <summary>The validated timeout in effect for queue runs; null = no limit.</summary>
+    public int? QueueTimeoutMinutes => QueueTimeoutStateValue;
+
+    /// <summary>Initializes the timeout input from persisted state without raising the save event.</summary>
+    public void LoadQueueTimeoutFromState(InstalledScriptState? state)
+    {
+        QueueTimeoutInput = state?.QueueTimeoutMinutes is { } m ? m.ToString() : string.Empty;
+        OnPropertyChanged(nameof(QueueTimeoutInput));
+    }
+
 
     [ObservableProperty]
     private IReadOnlyList<ResolutionOption> _resolutionOptions;

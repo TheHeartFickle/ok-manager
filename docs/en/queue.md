@@ -4,6 +4,8 @@
 
 Click "Start Queue" to run the queued projects in card order. Projects already completed today are skipped. Each card has its own task and run target, and you can drag cards to reorder them.
 
+- **Run timeout**: enter minutes (1–10080) in the "Timeout (min)" box on a project card; leave it empty for no limit. On timeout the project's process tree is terminated, the project is marked failed and skipped, and the queue moves on — so one stuck project cannot block the rest.
+
 - **Scheduling tab**: automatic runs and the power action are set on the **Scheduling** page (the queue bar shows a one-line summary and a link to it):
   - **Run every day**: one time of day (in 10-minute steps), switched on or off. A run missed by more than 10 minutes (PC off or asleep) is skipped.
   - **When OK-Manager starts**: Start with Windows, and running the queue after the app starts or after the PC has been idle for 15 minutes (at most once a day).

@@ -233,6 +233,9 @@ internal static partial class Translations
         ["Queue_Title"] = "执行队列",
         ["Scripts_RunAlone"] = "打开",
         ["Scripts_RunAloneTip"] = "仅打开{0}，不执行任务",
+        ["Scripts_QueueTimeoutWatermark"] = "超时(分钟)",
+        ["Scripts_QueueTimeoutTooltip"] = "队列运行超时分钟数（1–10080）；留空表示不限时。超时后终止该项目并继续队列。",
+        ["Scripts_QueueTimeoutInvalid"] = "请输入 1–10080 的整数分钟，或留空表示不限时。",
         ["Scripts_More"] = "更多",
         ["Scripts_OpenHomepage"] = "在 GitHub 上打开项目主页",
         ["Queue_StopBtn"] = "停止队列",
@@ -529,7 +532,8 @@ internal static partial class Translations
         ["Main_Stopped"] = "已停止。",
         ["Main_CompletedAllTargets"] = "已完成全部 {0} 个运行目标。",
         ["Main_CompletedExit0"] = "已完成（退出码 0）。",
-        ["Main_ExecFailed"] = "执行失败。",
+        ["Main_ExecFailed"] = "执行失败。",
+        ["Main_QueueTimeoutMsg"] = "运行超过 {0} 分钟，已终止并跳过。",
         ["Main_QueueStopped"] = "队列已停止。",
         ["Main_QueueAllDone"] = "队列已全部执行完成。",
         ["Main_QueuePartialFailed"] = "队列执行完成，部分项目失败。",

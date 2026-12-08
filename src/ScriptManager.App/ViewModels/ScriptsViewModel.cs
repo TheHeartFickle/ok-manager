@@ -379,6 +379,9 @@ public partial class ScriptsViewModel : ViewModelBase
                 case nameof(ScriptItemViewModel.SelectedResolutionOption):
                     if (!item.IsRefreshingQueueOptions) await SaveScriptStateAsync(item);
                     break;
+                case nameof(ScriptItemViewModel.QueueTimeoutInput):
+                    if (!item.IsRefreshingQueueOptions) await SaveScriptStateAsync(item);
+                    break;
                 case nameof(ScriptItemViewModel.HasUpdate):
                     NotifyPendingUpdatesChanged();
                     break;
@@ -1011,6 +1014,7 @@ public partial class ScriptsViewModel : ViewModelBase
         state.SelectedEmulatorInstanceKeys = item.SelectedEmulatorInstanceKeys.ToList();
         state.QueueTask = item.QueueTaskStateValue;
         state.QueueResize = item.QueueResizeStateValue;
+        state.QueueTimeoutMinutes = item.QueueTimeoutStateValue;
 
         await _stateStore.SaveAsync(_appState);
     }

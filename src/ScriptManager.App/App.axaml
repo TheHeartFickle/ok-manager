@@ -81,6 +81,9 @@
         <Style Selector="Border.card.project.error">
             <Setter Property="BorderBrush" Value="#DC2626" />
         </Style>
+        <Style Selector="TextBox.error">
+            <Setter Property="BorderBrush" Value="#DC2626" />
+        </Style>
         <Style Selector="Border.card.project.executing">
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />

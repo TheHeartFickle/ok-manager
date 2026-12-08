@@ -233,6 +233,9 @@ internal static partial class Translations
         ["Queue_Title"] = "執行佇列",
         ["Scripts_RunAlone"] = "開啟",
         ["Scripts_RunAloneTip"] = "僅開啟{0}，不執行任務",
+        ["Scripts_QueueTimeoutWatermark"] = "逾時(分鐘)",
+        ["Scripts_QueueTimeoutTooltip"] = "佇列執行逾時分鐘數（1–10080）；留空表示不限時。逾時後終止該專案並繼續佇列。",
+        ["Scripts_QueueTimeoutInvalid"] = "請輸入 1–10080 的整數分鐘，或留空表示不限時。",
         ["Scripts_More"] = "更多",
         ["Scripts_OpenHomepage"] = "在 GitHub 上開啟專案主頁",
         ["Queue_StopBtn"] = "停止佇列",
@@ -529,7 +532,8 @@ internal static partial class Translations
         ["Main_Stopped"] = "已停止。",
         ["Main_CompletedAllTargets"] = "已完成全部 {0} 個執行目標。",
         ["Main_CompletedExit0"] = "已完成（結束碼 0）。",
-        ["Main_ExecFailed"] = "執行失敗。",
+        ["Main_ExecFailed"] = "執行失敗。",
+        ["Main_QueueTimeoutMsg"] = "執行超過 {0} 分鐘，已終止並跳過。",
         ["Main_QueueStopped"] = "佇列已停止。",
         ["Main_QueueAllDone"] = "佇列已全部執行完成。",
         ["Main_QueuePartialFailed"] = "佇列執行完成，部分專案失敗。",

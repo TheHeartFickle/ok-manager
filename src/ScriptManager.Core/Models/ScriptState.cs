@@ -61,6 +61,12 @@ public sealed class InstalledScriptState
     /// <summary>Game resolution (WIDTHxHEIGHT) to resize to before a queued ok-script task; null = do not resize.</summary>
     public string? QueueResize { get; set; }
 
+    /// <summary>
+    /// Queue run timeout in minutes for this project; null = no limit. When exceeded the script's
+    /// process tree is terminated and the queue moves on to the next project.
+    /// </summary>
+    public int? QueueTimeoutMinutes { get; set; }
+
     /// <summary>Source the user chose when adding the project (null = the manifest's first source).</summary>
     public DownloadSourceType? SourceType { get; set; }
 

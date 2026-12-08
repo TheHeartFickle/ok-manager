@@ -233,6 +233,9 @@ internal static partial class Translations
         ["Queue_Title"] = "Run Queue",
         ["Scripts_RunAlone"] = "Open",
         ["Scripts_RunAloneTip"] = "Open {0} only, without running tasks",
+        ["Scripts_QueueTimeoutWatermark"] = "Timeout (min)",
+        ["Scripts_QueueTimeoutTooltip"] = "Queue run timeout in minutes (1-10080); leave empty for no limit. On timeout the project is terminated and the queue continues.",
+        ["Scripts_QueueTimeoutInvalid"] = "Enter whole minutes between 1 and 10080, or leave empty for no limit.",
         ["Scripts_More"] = "More",
         ["Scripts_OpenHomepage"] = "Open the project page on GitHub",
         ["Queue_StopBtn"] = "Stop Queue",
@@ -529,7 +532,8 @@ internal static partial class Translations
         ["Main_Stopped"] = "Stopped.",
         ["Main_CompletedAllTargets"] = "Completed all {0} targets.",
         ["Main_CompletedExit0"] = "Completed (exit code 0).",
-        ["Main_ExecFailed"] = "Execution failed.",
+        ["Main_ExecFailed"] = "Execution failed.",
+        ["Main_QueueTimeoutMsg"] = "Ran over {0} minutes; terminated and skipped.",
         ["Main_QueueStopped"] = "Queue stopped.",
         ["Main_QueueAllDone"] = "Queue completed.",
         ["Main_QueuePartialFailed"] = "Queue finished with some failures.",
