@@ -43,6 +43,7 @@ internal static class Program
 
         using var reader = new StreamReader(client, new UTF8Encoding(false), leaveOpen: true);
         _writer = new StreamWriter(client, new UTF8Encoding(false)) { AutoFlush = false };
+        var receivedShutdown = false;
 
         try
         {
@@ -88,6 +89,7 @@ internal static class Program
                         break;
 
                     case AgentMessageType.Shutdown:
+                        receivedShutdown = true;
                         StopAllScripts();
                         cts.Cancel();
                         break;
@@ -103,6 +105,13 @@ internal static class Program
             StopAllScripts();
             _writer?.Dispose();
             _writer = null;
+
+            // If the host crashed or was terminated without sending Shutdown, log off this
+            // Child Session ourselves so it does not linger as an orphaned Disconnected session.
+            if (!receivedShutdown && ChildSessionEnvironmentService.IsCurrentProcessInChildSession())
+            {
+                ChildSessionEnvironmentService.TryLogoffCurrentSession(wait: false);
+            }
         }
 
         return 0;

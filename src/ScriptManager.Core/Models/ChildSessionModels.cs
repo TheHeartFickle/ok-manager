@@ -46,3 +46,12 @@ public sealed record ChildSessionResolutionPreset(
 {
     public override string ToString() => Label;
 }
+
+public sealed record UserSessionInfo(
+    uint SessionId,
+    string UserName,
+    string DomainName,
+    string WinStationName,
+    string State,
+    bool IsDisconnected,
+    bool IsActive);

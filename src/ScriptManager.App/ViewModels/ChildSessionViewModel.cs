@@ -203,6 +203,7 @@ public partial class ChildSessionViewModel : ViewModelBase
     public Func<Task>? RepairEnvironmentHandler { get; set; }
     public Func<Task>? ConnectHandler { get; set; }
     public Func<Task>? DisconnectHandler { get; set; }
+    public Func<Task>? LogoffOtherSessionsHandler { get; set; }
     public Func<Task>? RestoreBlankPasswordRestrictionHandler { get; set; }
     public Action<bool>? SetPreviewVisibilityHandler { get; set; }
     public event Action<GameResolution>? EffectiveResolutionChanged;
@@ -300,6 +301,15 @@ public partial class ChildSessionViewModel : ViewModelBase
         if (DisconnectHandler is not null)
         {
             await DisconnectHandler();
+        }
+    }
+
+    [RelayCommand]
+    private async Task LogoffOtherSessionsAsync()
+    {
+        if (LogoffOtherSessionsHandler is not null)
+        {
+            await LogoffOtherSessionsHandler();
         }
     }
 

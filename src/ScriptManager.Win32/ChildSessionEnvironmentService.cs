@@ -399,6 +399,152 @@ public sealed class ChildSessionEnvironmentService
         }
     }
 
+    public static bool TryLogoffCurrentSession(bool wait = false)
+    {
+        try
+        {
+            const int WTS_CURRENT_SESSION = -1;
+            return WTSLogoffSession(IntPtr.Zero, WTS_CURRENT_SESSION, wait);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Enumerates all other Windows sessions belonging to the current user, excluding session 0 (services),
+    /// the current process's session, and the active console session.
+    /// </summary>
+    public static IReadOnlyList<UserSessionInfo> EnumerateOtherCurrentUserSessions()
+    {
+        try
+        {
+            var currentSessionId = (uint)Process.GetCurrentProcess().SessionId;
+            var activeConsoleSessionId = WTSGetActiveConsoleSessionId();
+            var currentUserName = Environment.UserName;
+            var currentDomainName = Environment.UserDomainName;
+            var all = EnumerateAllSessions();
+            return FilterOtherUserSessions(all, currentSessionId, activeConsoleSessionId, currentUserName, currentDomainName);
+        }
+        catch
+        {
+            return Array.Empty<UserSessionInfo>();
+        }
+    }
+
+    public static IReadOnlyList<UserSessionInfo> FilterOtherUserSessions(
+        IEnumerable<UserSessionInfo> sessions,
+        uint currentSessionId,
+        uint activeConsoleSessionId,
+        string currentUserName,
+        string currentDomainName)
+    {
+        var result = new List<UserSessionInfo>();
+        foreach (var session in sessions)
+        {
+            if (session.SessionId == 0 || session.SessionId == currentSessionId)
+                continue;
+
+            if (activeConsoleSessionId != 0xFFFFFFFF && session.SessionId == activeConsoleSessionId)
+                continue;
+
+            if (string.IsNullOrWhiteSpace(session.UserName))
+                continue;
+
+            if (!string.Equals(session.UserName, currentUserName, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (!string.IsNullOrWhiteSpace(session.DomainName) &&
+                !string.IsNullOrWhiteSpace(currentDomainName) &&
+                !string.Equals(session.DomainName, currentDomainName, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (session.State is "Listen" or "Down" or "Init")
+                continue;
+
+            result.Add(session);
+        }
+
+        result.Sort((a, b) => a.SessionId.CompareTo(b.SessionId));
+        return result;
+    }
+
+    private static IReadOnlyList<UserSessionInfo> EnumerateAllSessions()
+    {
+        const int WTSUserName = 5;
+        const int WTSDomainName = 7;
+
+        if (!WTSEnumerateSessionsW(IntPtr.Zero, 0, 1, out var pSessionInfo, out var count))
+            return Array.Empty<UserSessionInfo>();
+
+        var sessions = new List<UserSessionInfo>((int)count);
+        try
+        {
+            var structSize = Marshal.SizeOf<WTS_SESSION_INFOW>();
+            for (var i = 0; i < count; i++)
+            {
+                var currentPtr = IntPtr.Add(pSessionInfo, i * structSize);
+                var info = Marshal.PtrToStructure<WTS_SESSION_INFOW>(currentPtr);
+                var winStation = info.pWinStationName != IntPtr.Zero
+                    ? Marshal.PtrToStringUni(info.pWinStationName) ?? string.Empty
+                    : string.Empty;
+
+                var userName = QuerySessionString(info.SessionId, WTSUserName);
+                var domainName = QuerySessionString(info.SessionId, WTSDomainName);
+                var stateName = info.State switch
+                {
+                    0 => "Active",
+                    1 => "Connected",
+                    2 => "ConnectQuery",
+                    3 => "Shadow",
+                    4 => "Disconnected",
+                    5 => "Idle",
+                    6 => "Listen",
+                    7 => "Reset",
+                    8 => "Down",
+                    9 => "Init",
+                    _ => info.State.ToString()
+                };
+
+                sessions.Add(new UserSessionInfo(
+                    SessionId: info.SessionId,
+                    UserName: userName,
+                    DomainName: domainName,
+                    WinStationName: winStation,
+                    State: stateName,
+                    IsDisconnected: info.State == 4,
+                    IsActive: info.State == 0));
+            }
+        }
+        finally
+        {
+            WTSFreeMemory(pSessionInfo);
+        }
+
+        return sessions;
+    }
+
+    private static string QuerySessionString(uint sessionId, int infoClass)
+    {
+        if (!WTSQuerySessionInformationW(IntPtr.Zero, sessionId, infoClass, out var buffer, out var bytesReturned))
+            return string.Empty;
+
+        try
+        {
+            return buffer != IntPtr.Zero && bytesReturned > 0
+                ? Marshal.PtrToStringUni(buffer)?.TrimEnd('\0') ?? string.Empty
+                : string.Empty;
+        }
+        finally
+        {
+            if (buffer != IntPtr.Zero)
+                WTSFreeMemory(buffer);
+        }
+    }
+
     /// <summary>
     /// Returns true when the current process is running inside a local loopback RDP Child Session
     /// (as opposed to the main interactive console session).
@@ -709,6 +855,18 @@ public sealed class ChildSessionEnvironmentService
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WTSGetChildSessionId(out uint pSessionId);
 
+    [DllImport("kernel32.dll")]
+    private static extern uint WTSGetActiveConsoleSessionId();
+
+    [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WTSEnumerateSessionsW(
+        IntPtr hServer,
+        uint reserved,
+        uint version,
+        out IntPtr ppSessionInfo,
+        out uint pCount);
+
     [DllImport("wtsapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WTSLogoffSession(IntPtr hServer, int sessionId, [MarshalAs(UnmanagedType.Bool)] bool bWait);
@@ -724,6 +882,14 @@ public sealed class ChildSessionEnvironmentService
 
     [DllImport("wtsapi32.dll")]
     private static extern void WTSFreeMemory(IntPtr pMemory);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WTS_SESSION_INFOW
+    {
+        public uint SessionId;
+        public IntPtr pWinStationName;
+        public int State;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WTS_CLIENT_ADDRESS

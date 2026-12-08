@@ -15,6 +15,7 @@ public sealed class ChildSessionController : IChildSessionController, IDisposabl
     private readonly ChildSessionPipeHost _pipeHost;
     private readonly Func<(int Width, int Height, bool MatchPrimary)> _resolutionProvider;
     private readonly Func<IReadOnlyCollection<string>> _blockedTasksProvider;
+    private readonly OwnedChildSessionTracker _ownedSessionTracker;
     private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
     private StartupAppsLogonGuard? _startupGuard;
 
@@ -49,10 +50,13 @@ public sealed class ChildSessionController : IChildSessionController, IDisposabl
         _pipeHost = pipeHost;
         _resolutionProvider = resolutionProvider;
         _blockedTasksProvider = blockedTasksProvider;
+        _ownedSessionTracker = new OwnedChildSessionTracker(Path.Combine(_paths.BaseDirectory, "owned-child-sessions.json"));
 
-        // A previous run may have crashed while startup apps were suppressed.
+        // A previous run may have crashed while startup apps were suppressed or while a child session was open.
         if (!StartupAppsLogonGuard.RestorePending())
             _logs.LogWarning("child-session", "部分开机启动项或计划任务未能恢复，将在下次启动时重试。", "子会话");
+
+        CleanupOrphanedOwnedSessions();
 
         _rdpHost.StateChanged += (state, msg) =>
         {
@@ -150,6 +154,8 @@ public sealed class ChildSessionController : IChildSessionController, IDisposabl
 
         try
         {
+            CleanupOrphanedOwnedSessions();
+
             var pipeName = $"OKManager.ChildAgent.{Guid.NewGuid():N}";
             _pipeHost.StartListening(pipeName);
 
@@ -176,6 +182,7 @@ public sealed class ChildSessionController : IChildSessionController, IDisposabl
                 childSessionId = ChildSessionEnvironmentService.TryGetChildSessionId();
                 if (childSessionId.HasValue && _rdpHost.State == ChildSessionConnectionState.Connected)
                 {
+                    _ownedSessionTracker.RecordSession(childSessionId.Value);
                     break;
                 }
 
@@ -298,6 +305,84 @@ public sealed class ChildSessionController : IChildSessionController, IDisposabl
             {
                 await Task.Delay(200).ConfigureAwait(false);
             }
+
+            if (ChildSessionEnvironmentService.TryGetChildSessionId() != childSessionId.Value)
+            {
+                _ownedSessionTracker.ClearSession(childSessionId.Value);
+            }
+        }
+    }
+
+    public IReadOnlyList<UserSessionInfo> EnumerateOtherUserSessions()
+        => ChildSessionEnvironmentService.EnumerateOtherCurrentUserSessions();
+
+    public async Task<(int LoggedOffCount, int FailedCount, IReadOnlyList<uint> LoggedOffIds)> LogoffOtherUserSessionsAsync(
+        IEnumerable<uint> sessionIds,
+        CancellationToken cancellationToken = default)
+    {
+        var targets = sessionIds.Distinct().OrderBy(id => id).ToList();
+        if (targets.Count == 0)
+            return (0, 0, Array.Empty<uint>());
+
+        await _lifecycleLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var activeOwnedId = _pipeHost.AgentSessionId ?? ChildSessionEnvironmentService.TryGetChildSessionId();
+            var loggedOff = new List<uint>();
+            var failedCount = 0;
+
+            if (activeOwnedId.HasValue && targets.Contains(activeOwnedId.Value))
+            {
+                await DisconnectInternalAsync().ConfigureAwait(false);
+                loggedOff.Add(activeOwnedId.Value);
+                targets.Remove(activeOwnedId.Value);
+            }
+
+            foreach (var sessionId in targets)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (ChildSessionEnvironmentService.TryLogoffSession(sessionId, wait: false))
+                {
+                    _ownedSessionTracker.ClearSession(sessionId);
+                    loggedOff.Add(sessionId);
+                    _logs.LogInfo("child-session", $"已请求注销残留会话 #{sessionId}。", "子会话");
+                }
+                else
+                {
+                    failedCount++;
+                    _logs.LogWarning("child-session", $"注销会话 #{sessionId} 失败。", "子会话");
+                }
+            }
+
+            return (loggedOff.Count, failedCount, loggedOff);
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
+    }
+
+    private void CleanupOrphanedOwnedSessions()
+    {
+        try
+        {
+            var activeId = _pipeHost.IsAgentConnected ? _pipeHost.AgentSessionId : null;
+            var cleaned = _ownedSessionTracker.CleanupOrphanedSessions(
+                ChildSessionEnvironmentService.EnumerateOtherCurrentUserSessions,
+                id => ChildSessionEnvironmentService.TryLogoffSession(id, wait: false),
+                activeId);
+
+            if (cleaned.Count > 0)
+            {
+                _logs.LogInfo(
+                    "child-session",
+                    $"检测到上次异常退出残留的子会话（{string.Join(", ", cleaned.Select(id => $"#{id}"))}），已自动请求注销。",
+                    "子会话");
+            }
+        }
+        catch
+        {
+            // Best-effort cleanup; never block startup or connect.
         }
     }
 

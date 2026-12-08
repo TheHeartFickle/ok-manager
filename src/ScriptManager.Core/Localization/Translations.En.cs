@@ -327,7 +327,14 @@ internal static partial class Translations
         ["Child_LabelConnectionState"] = "Connection Status:",
         ["Child_LabelResolution"] = "Desktop Resolution:",
         ["Child_ConnectBtn"] = "Connect",
-        ["Child_DisconnectBtn"] = "Disconnect",
+        ["Child_DisconnectBtn"] = "Disconnect",
+        ["Child_LogoffOtherSessionsBtn"] = "Log Off Other Sessions",
+        ["Child_NoOtherSessions"] = "No other user sessions found to log off.",
+        ["Child_LogoffOtherConfirmTitle"] = "Confirm Log Off Other Sessions",
+        ["Child_LogoffOtherConfirmMsg"] = "Found {0} other session(s) belonging to the current user (excluding main desktop and services):\n\n{1}\n\nLog off these sessions? Any scripts or apps running in them will be closed.",
+        ["Child_LogoffOtherConfirmBtn"] = "Log Off",
+        ["Child_LogoffOtherSuccess"] = "Requested logoff for {0} session(s): {1}.",
+        ["Child_LogoffOtherPartial"] = "Requested logoff for {0} session(s); {1} failed. Check logs for details.",
         ["Child_ShowPreviewBtn"] = "Show Preview",
         ["Child_HidePreviewBtn"] = "Hide Preview",
         ["Child_NotChecked"] = "Not checked",

@@ -464,6 +464,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         ChildSessionVm.RepairEnvironmentHandler = RepairChildEnvironmentAsync;
         ChildSessionVm.ConnectHandler = ConnectChildSessionAsync;
         ChildSessionVm.DisconnectHandler = DisconnectChildSessionAsync;
+        ChildSessionVm.LogoffOtherSessionsHandler = LogoffOtherChildSessionsAsync;
         ChildSessionVm.RestoreBlankPasswordRestrictionHandler = RestoreBlankPasswordRestrictionAsync;
         _childController.BlankPasswordConsentHandler = RequestBlankPasswordLogonAsync;
         ChildSessionVm.IsBlankPasswordRemoteLogonAllowed = _childController.IsBlankPasswordRemoteLogonAllowed;
@@ -1470,6 +1471,58 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         ChildSessionVm.ConnectionState = ChildSessionConnectionState.Disconnected;
         ChildSessionVm.IsPreviewVisible = false;
         ChildSessionVm.StatusMessage = Loc.Get("Main_ChildDisconnected");
+    }
+
+    private async Task LogoffOtherChildSessionsAsync()
+    {
+        var sessions = await Task.Run(() => _childController.EnumerateOtherUserSessions());
+        if (sessions.Count == 0)
+        {
+            var emptyMsg = Loc.Get("Child_NoOtherSessions");
+            ChildSessionVm.StatusMessage = emptyMsg;
+            StatusBarText = emptyMsg;
+            await RefreshChildEnvironmentAsync();
+            return;
+        }
+
+        var sessionLines = string.Join(
+            Environment.NewLine,
+            sessions.Select(s =>
+            {
+                var stateLabel = s.IsDisconnected
+                    ? Loc.Get("Common_Disconnected")
+                    : s.IsActive
+                        ? Loc.Get("Common_Connected")
+                        : s.State;
+                return $"• #{s.SessionId} ({stateLabel})";
+            }));
+
+        if (ShowConfirmHandler is not null)
+        {
+            var confirmed = await ShowConfirmHandler(
+                Loc.Get("Child_LogoffOtherConfirmTitle"),
+                Loc.Format("Child_LogoffOtherConfirmMsg", sessions.Count, sessionLines),
+                Loc.Get("Child_LogoffOtherConfirmBtn"));
+            if (!confirmed)
+                return;
+        }
+
+        var (loggedOffCount, failedCount, loggedOffIds) = await _childController.LogoffOtherUserSessionsAsync(
+            sessions.Select(s => s.SessionId));
+
+        await RefreshChildEnvironmentAsync();
+        if (_childController.ConnectionState == ChildSessionConnectionState.Disconnected)
+        {
+            ChildSessionVm.ConnectionState = ChildSessionConnectionState.Disconnected;
+            ChildSessionVm.IsPreviewVisible = false;
+        }
+
+        var resultMsg = failedCount == 0
+            ? Loc.Format("Child_LogoffOtherSuccess", loggedOffCount, string.Join(", ", loggedOffIds.Select(id => $"#{id}")))
+            : Loc.Format("Child_LogoffOtherPartial", loggedOffCount, failedCount);
+
+        ChildSessionVm.StatusMessage = resultMsg;
+        StatusBarText = resultMsg;
     }
 
     private async Task RecordRunHistoryAsync(

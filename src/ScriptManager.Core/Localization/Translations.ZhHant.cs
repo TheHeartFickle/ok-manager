@@ -327,7 +327,14 @@ internal static partial class Translations
         ["Child_LabelConnectionState"] = "連線狀態:",
         ["Child_LabelResolution"] = "桌面解析度:",
         ["Child_ConnectBtn"] = "連線子工作階段",
-        ["Child_DisconnectBtn"] = "中斷連線",
+        ["Child_DisconnectBtn"] = "中斷連線",
+        ["Child_LogoffOtherSessionsBtn"] = "關閉其他子工作階段",
+        ["Child_NoOtherSessions"] = "目前沒有其他可關閉的使用者工作階段。",
+        ["Child_LogoffOtherConfirmTitle"] = "確認關閉其他子工作階段",
+        ["Child_LogoffOtherConfirmMsg"] = "偵測到以下 {0} 個屬於目前使用者的其他工作階段（不含主桌面與系統服務）：\n\n{1}\n\n確認登出這些工作階段嗎？其中執行中的腳本或程式將會關閉。",
+        ["Child_LogoffOtherConfirmBtn"] = "確認登出",
+        ["Child_LogoffOtherSuccess"] = "已請求登出 {0} 個工作階段：{1}。",
+        ["Child_LogoffOtherPartial"] = "已請求登出 {0} 個工作階段，{1} 個失敗，請查看日誌。",
         ["Child_ShowPreviewBtn"] = "顯示預覽",
         ["Child_HidePreviewBtn"] = "隱藏預覽",
         ["Child_NotChecked"] = "未偵測",

@@ -92,6 +92,8 @@
                         <Button Content="{Binding PreviewButtonText}"
                                 Command="{Binding TogglePreviewCommand}"
                                 IsEnabled="{Binding IsConnected}" />
+                        <Button Content="{Binding [Child_LogoffOtherSessionsBtn], Source={x:Static loc:Loc.Instance}}"
+                                Command="{Binding LogoffOtherSessionsCommand}" />
                     </WrapPanel>
 
                     <StackPanel Spacing="6" IsVisible="{Binding IsBlankPasswordRemoteLogonAllowed}">

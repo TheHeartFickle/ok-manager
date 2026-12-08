@@ -327,7 +327,14 @@ internal static partial class Translations
         ["Child_LabelConnectionState"] = "连接状态:",
         ["Child_LabelResolution"] = "桌面分辨率:",
         ["Child_ConnectBtn"] = "连接子会话",
-        ["Child_DisconnectBtn"] = "断开连接",
+        ["Child_DisconnectBtn"] = "断开连接",
+        ["Child_LogoffOtherSessionsBtn"] = "关闭其他子会话",
+        ["Child_NoOtherSessions"] = "当前没有其他可关闭的用户会话。",
+        ["Child_LogoffOtherConfirmTitle"] = "确认关闭其他子会话",
+        ["Child_LogoffOtherConfirmMsg"] = "检测到以下 {0} 个属于当前用户的其他会话（不含主桌面与系统服务）：\n\n{1}\n\n确认注销这些会话吗？正在其中运行的脚本或程序将被关闭。",
+        ["Child_LogoffOtherConfirmBtn"] = "确认注销",
+        ["Child_LogoffOtherSuccess"] = "已请求注销 {0} 个会话：{1}。",
+        ["Child_LogoffOtherPartial"] = "已请求注销 {0} 个会话，{1} 个失败，请查看日志。",
         ["Child_ShowPreviewBtn"] = "显示预览",
         ["Child_HidePreviewBtn"] = "隐藏预览",
         ["Child_NotChecked"] = "未检测",
