@@ -52,10 +52,11 @@
                         <Button Classes="danger queue-start"
                                 HorizontalAlignment="Stretch"
                                 Command="{Binding StopQueueCommand}"
+                                IsEnabled="{Binding CanStopQueue}"
                                 IsVisible="{Binding IsQueueRunning}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <TextBlock Text="&#x25A0;" FontSize="13" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding [Queue_StopBtn], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding StopButtonText}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                     </Panel>

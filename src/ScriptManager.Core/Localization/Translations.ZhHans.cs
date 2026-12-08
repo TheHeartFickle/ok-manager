@@ -217,7 +217,8 @@ internal static partial class Translations
         ["Scripts_RunAloneTip"] = "仅打开{0}，不执行任务",
         ["Scripts_More"] = "更多",
         ["Scripts_OpenHomepage"] = "在 GitHub 上打开项目主页",
-        ["Queue_StopBtn"] = "停止队列",
+        ["Queue_StopBtn"] = "停止队列",
+        ["Queue_StoppingBtn"] = "正在停止…",
         ["Queue_StartTip"] = "按列表顺序运行下方所有已开启「执行」的项目",        ["Queue_ViewChildSession"] = "查看子会话",        ["Queue_ViewChildSessionTip"] = "显示子会话预览窗口，查看正在运行的项目",
         ["Queue_StartBtn"] = "开始队列",
         ["Queue_Idle"] = "队列空闲",

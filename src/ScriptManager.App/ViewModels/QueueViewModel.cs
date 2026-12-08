@@ -40,7 +40,26 @@ public partial class QueueViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanStartQueue))]
+    [NotifyPropertyChangedFor(nameof(CanStopQueue))]
     private bool _isQueueRunning;
+
+    /// <summary>
+    /// Stop was clicked and the queue is winding down: the stop button stays disabled until the queue has
+    /// actually stopped, so it cannot be clicked again.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanStopQueue))]
+    [NotifyPropertyChangedFor(nameof(StopButtonText))]
+    private bool _isStopping;
+
+    public bool CanStopQueue => IsQueueRunning && !IsStopping;
+
+    public string StopButtonText => Loc.Get(IsStopping ? "Queue_StoppingBtn" : "Queue_StopBtn");
+
+    partial void OnIsQueueRunningChanged(bool value)
+    {
+        if (!value) IsStopping = false;
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanStartQueue))]
@@ -72,6 +91,7 @@ public partial class QueueViewModel : ViewModelBase
     public void RefreshLocalization()
     {
         OnPropertyChanged(nameof(QueuedCountText));
+        OnPropertyChanged(nameof(StopButtonText));
         if (!IsQueueRunning)
         {
             QueueStatusText = Loc.Get("Queue_Idle");
@@ -93,6 +113,8 @@ public partial class QueueViewModel : ViewModelBase
     [RelayCommand]
     private async Task StopQueueAsync()
     {
+        if (!CanStopQueue) return;
+        IsStopping = true;
         if (StopQueueHandler is not null)
         {
             await StopQueueHandler();
