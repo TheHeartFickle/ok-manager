@@ -3,6 +3,10 @@
 Each release has a `## vX.Y.Z (YYYY-MM-DD)` section. The release workflow copies the section of the
 tagged version into the GitHub release notes, and OK-Manager shows it as the update notes.
 
+## v0.1.30 (2026-12-08)
+- Added an About page with the app version and links to the website, community, GitHub source and sponsor page.
+- Child Session resolution: 1920 x 1080 is now marked as recommended, and selecting 1280 x 720 shows a warning that most games don't work at that resolution.
+
 ## v0.1.29 (2026-12-08)
 - Enforced a single running instance per user across sessions: launching again activates the existing window, while `--wake` and `--autostart` exit cleanly instead of opening duplicate instances and firing scheduled slots twice (#26).
 - If today's queue has already completed and OK-Manager was exited, Windows auto-start on the same logical day now exits immediately.
