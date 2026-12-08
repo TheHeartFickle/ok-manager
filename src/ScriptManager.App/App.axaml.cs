@@ -8,11 +8,14 @@ using ScriptManager.App.ViewModels;
 using ScriptManager.App.Views;
 using ScriptManager.Core.Localization;
 using ScriptManager.Core.Models;
+using ScriptManager.Win32;
 
 namespace ScriptManager.App;
 
 public partial class App : Application
 {
+    internal static SingleInstanceGuard? SingleInstance { get; set; }
+
     private TrayIcon? _trayIcon;
     private NativeMenuItem? _showMenuItem;
     private NativeMenuItem? _startQueueMenuItem;
@@ -52,6 +55,7 @@ public partial class App : Application
             desktop.ShutdownRequested += (_, _) =>
             {
                 _isExiting = true;
+                SingleInstance?.StopListening();
                 Loc.LanguageChanged -= OnLanguageChanged;
                 DisposeTrayIcon();
                 try
@@ -71,6 +75,20 @@ public partial class App : Application
             };
 
             desktop.MainWindow = mainWindow;
+
+            SingleInstance?.StartListening(command =>
+            {
+                Dispatcher.UIThread.Post(async () =>
+                {
+                    if (_isExiting) return;
+                    BringMainWindowToFront(mainWindow);
+                    if (string.Equals(command, SingleInstanceGuard.ActivateAndRunQueueCommand, StringComparison.OrdinalIgnoreCase) &&
+                        mainVm.QueueVm.CanStartQueue)
+                    {
+                        await mainVm.QueueVm.StartQueueCommand.ExecuteAsync(null);
+                    }
+                });
+            });
 
             var runQueue = desktop.Args is { Length: > 0 } args &&
                 args.Any(a => string.Equals(a, "--run-queue", StringComparison.OrdinalIgnoreCase));
@@ -96,14 +114,7 @@ public partial class App : Application
         MainWindow mainWindow,
         MainViewModel mainVm)
     {
-        void ShowMainWindow()
-        {
-            if (!mainWindow.IsVisible)
-                mainWindow.Show();
-            if (mainWindow.WindowState == WindowState.Minimized)
-                mainWindow.WindowState = WindowState.Normal;
-            mainWindow.Activate();
-        }
+        void ShowMainWindow() => BringMainWindowToFront(mainWindow);
 
         _showMenuItem = new NativeMenuItem(Loc.Get("Tray_ShowWindow"));
         _showMenuItem.Click += (_, _) => ShowMainWindow();
@@ -301,6 +312,20 @@ public partial class App : Application
 
         _isExiting = true;
         desktop.Shutdown();
+    }
+
+    private static void BringMainWindowToFront(MainWindow mainWindow)
+    {
+        if (!mainWindow.IsVisible)
+            mainWindow.Show();
+        if (mainWindow.WindowState == WindowState.Minimized)
+            mainWindow.WindowState = WindowState.Normal;
+        if (!mainWindow.Topmost)
+        {
+            mainWindow.Topmost = true;
+            mainWindow.Topmost = false;
+        }
+        mainWindow.Activate();
     }
 
     private void DisposeTrayIcon()

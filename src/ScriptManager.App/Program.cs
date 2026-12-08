@@ -40,12 +40,14 @@ sealed class Program
             }
         }
 
-        // Started by Windows logon auto-start: never run inside a Windows Child Session,
-        // if another instance is already running in another session, or if disabled in config.
-        if (args.Any(a => string.Equals(a, WindowsStartupService.AutoStartArgument, StringComparison.OrdinalIgnoreCase)))
+        var isAutoStart = args.Any(a => string.Equals(a, WindowsStartupService.AutoStartArgument, StringComparison.OrdinalIgnoreCase));
+        var isWake = args.Any(a => string.Equals(a, WakeTaskService.WakeArgument, StringComparison.OrdinalIgnoreCase));
+
+        // Started by Windows logon auto-start: never run inside a Windows Child Session
+        // or if auto-start is disabled in config.
+        if (isAutoStart)
         {
-            if (ChildSessionEnvironmentService.IsCurrentProcessInChildSession() ||
-                IsAnotherInstanceRunningInAnotherSession())
+            if (ChildSessionEnvironmentService.IsCurrentProcessInChildSession())
             {
                 return 0;
             }
@@ -57,29 +59,49 @@ sealed class Program
             }
         }
 
-        // Started by the wake task before a scheduled run: OK-Manager, if already running, does the run;
-        // otherwise start it (never inside a Windows Child Session).
-        if (args.Any(a => string.Equals(a, WakeTaskService.WakeArgument, StringComparison.OrdinalIgnoreCase)))
+        // Started by the wake task before a scheduled run: never run inside a Windows Child Session.
+        if (isWake && ChildSessionEnvironmentService.IsCurrentProcessInChildSession())
         {
-            if (ChildSessionEnvironmentService.IsCurrentProcessInChildSession() ||
-                IsAnotherInstanceRunning())
-            {
-                return 0;
-            }
+            return 0;
         }
 
         // Started by the in-app updater: wait for the previous instance to exit before taking over.
+        var acquireTimeout = TimeSpan.Zero;
         if (args.Length >= 2 &&
             string.Equals(args[0], AppRestart.WaitPidArgument, StringComparison.OrdinalIgnoreCase) &&
             int.TryParse(args[1], out var previousPid))
         {
             AppRestart.WaitForExit(previousPid, TimeSpan.FromSeconds(60));
             args = args[2..];
+            acquireTimeout = TimeSpan.FromSeconds(5);
+        }
+
+        // Enforce a single running instance per user across sessions (including sleep/wake & manual launches).
+        using var singleInstance = SingleInstanceGuard.TryAcquire(acquireTimeout);
+        if (singleInstance is null)
+        {
+            if (!isAutoStart && !isWake)
+            {
+                var runQueue = args.Any(a => string.Equals(a, "--run-queue", StringComparison.OrdinalIgnoreCase));
+                var command = runQueue
+                    ? SingleInstanceGuard.ActivateAndRunQueueCommand
+                    : SingleInstanceGuard.ActivateCommand;
+                SingleInstanceGuard.NotifyExistingInstance(command);
+            }
+            return 0;
         }
 
         AppUpdateService.CleanupAfterUpdate(AppContext.BaseDirectory);
 
-        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        App.SingleInstance = singleInstance;
+        try
+        {
+            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        }
+        finally
+        {
+            App.SingleInstance = null;
+        }
     }
 
     public static AppBuilder BuildAvaloniaApp()
@@ -90,54 +112,6 @@ sealed class Program
 #endif
             .WithInterFont()
             .LogToTrace();
-
-    private static bool IsAnotherInstanceRunning()
-    {
-        try
-        {
-            using var current = Process.GetCurrentProcess();
-            var others = Process.GetProcessesByName(current.ProcessName);
-            try
-            {
-                return others.Any(p => p.Id != current.Id);
-            }
-            finally
-            {
-                foreach (var p in others)
-                {
-                    p.Dispose();
-                }
-            }
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private static bool IsAnotherInstanceRunningInAnotherSession()
-    {
-        try
-        {
-            using var current = Process.GetCurrentProcess();
-            var others = Process.GetProcessesByName(current.ProcessName);
-            try
-            {
-                return others.Any(p => p.Id != current.Id && p.SessionId != current.SessionId);
-            }
-            finally
-            {
-                foreach (var p in others)
-                {
-                    p.Dispose();
-                }
-            }
-        }
-        catch
-        {
-            return false;
-        }
-    }
 
     private static bool RunLaunchChildAgent(uint sessionId, string pipeName)
     {
