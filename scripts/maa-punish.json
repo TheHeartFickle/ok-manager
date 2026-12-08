@@ -13,6 +13,10 @@
   "category": "游戏自动化",
   "icon": "icons/maa-punish.png",
   "homepageUrl": "https://github.com/overflow65537/MAA_Punish",
+  "shareLinks": {
+    "baidu": "https://pan.baidu.com/s/1wGeMFha6QVHOemzTJE2apQ?pwd=tm4f",
+    "quark": "https://pan.quark.cn/s/36fc8c6dfb5c"
+  },
   "sources": [
     {
       "type": "MirrorChyan",
