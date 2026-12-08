@@ -913,19 +913,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 var scriptCancelled = false;
                 string? lastError = null;
 
-                // Per-project queue timeout: when it fires, terminate this project's process tree and
-                // move on to the next queued project instead of blocking the queue forever.
+                // Per-project queue timeout: when it fires, scriptCt cancels the active runner (which
+                // terminates the process tree) and the queue moves on to the next project.
                 var timeoutMinutes = script.QueueTimeoutMinutes;
                 using var timeoutCts = timeoutMinutes is { } minutes
                     ? new CancellationTokenSource(TimeSpan.FromMinutes(minutes))
                     : new CancellationTokenSource();
                 using var scriptCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
-                var scriptTimedOut = false;
-                using var timeoutReg = timeoutCts.Token.Register(() =>
-                {
-                    scriptTimedOut = true;
-                    _ = _coordinator.StopAsync(script.Id);
-                });
                 var scriptCt = scriptCts.Token;
 
                 for (var tIndex = 0; tIndex < targets.Count; tIndex++)
@@ -933,10 +927,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     if (scriptCt.IsCancellationRequested)
                     {
                         // Timeout firing between targets is a failure, not a user stop.
-                        if (scriptTimedOut && !ct.IsCancellationRequested)
+                        if (timeoutCts.IsCancellationRequested && !ct.IsCancellationRequested)
                         {
                             scriptFailed = true;
                             lastError = timeoutMinutes is { } tmBetween ? Loc.Format("Main_QueueTimeoutMsg", tmBetween) : Loc.Get("Main_ExecFailed");
+                            _logHub.LogWarning(script.Id, lastError, "队列");
                         }
                         else
                         {
@@ -1003,7 +998,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
                             if (mode == ExecutionSessionMode.ChildSession &&
                                 result.WasCancelled &&
-                                !scriptTimedOut &&
+                                !timeoutCts.IsCancellationRequested &&
                                 !ct.IsCancellationRequested &&
                                 !_childController.IsAgentConnected)
                             {
@@ -1021,14 +1016,22 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                             stepPrefix,
                             taskText,
                             () => ResolveNextEmulatorKey(GetRemainingQueuedScripts(visited, usedChildSession), targets, capturedTargetIndex),
-                            scriptCt);
+                            scriptCt,
+                            ct);
                     }
 
                     var targetEndedAt = DateTimeOffset.Now;
                     await ScriptsVm.RecordReportAsync(script, result.ReportPath);
 
                     // A timeout cancellation is a failure, not a user stop.
-                    var wasTimeout = result.WasCancelled && scriptTimedOut && !ct.IsCancellationRequested;
+                    var wasTimeout = result.WasCancelled && timeoutCts.IsCancellationRequested && !ct.IsCancellationRequested;
+                    var timeoutError = wasTimeout
+                        ? (timeoutMinutes is { } tm ? Loc.Format("Main_QueueTimeoutMsg", tm) : Loc.Get("Main_ExecFailed"))
+                        : null;
+                    if (timeoutError is not null)
+                    {
+                        _logHub.LogWarning(script.Id, timeoutError, "队列");
+                    }
                     var itemStatus = result.WasCancelled && !wasTimeout
                         ? RunHistoryItemStatus.Cancelled
                         : !result.WasCancelled && result.ExitCode == 0 && result.ErrorMessage is null
@@ -1046,7 +1049,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                         ExitCode = result.ExitCode,
                         IssueCount = result.IssueCount,
                         ErrorMessage = wasTimeout
-                            ? (timeoutMinutes is { } tm ? Loc.Format("Main_QueueTimeoutMsg", tm) : null)
+                            ? timeoutError
                             : result.ErrorMessage ?? (itemStatus == RunHistoryItemStatus.Failed ? Loc.Format("Main_ExitCodeFmt", result.ExitCode) : null),
                         ReportPath = result.ReportPath
                     });
@@ -1060,7 +1063,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                             break;
                         }
                         scriptFailed = true;
-                        lastError = timeoutMinutes is { } tm2 ? Loc.Format("Main_QueueTimeoutMsg", tm2) : Loc.Get("Main_ExecFailed");
+                        lastError = timeoutError;
                         break;
                     }
 
@@ -1227,7 +1230,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         string stepPrefix,
         string taskText,
         Func<string?> resolveNextEmulatorKey,
-        CancellationToken ct)
+        CancellationToken ct,
+        CancellationToken queueCt)
     {
         var label = $"{instance.BrandName} #{instance.Index}";
         var startedByUs = false;
@@ -1275,7 +1279,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             prepared?.Dispose();
 
             if (startedByUs &&
-                !ct.IsCancellationRequested &&
+                !queueCt.IsCancellationRequested &&
                 !string.Equals(resolveNextEmulatorKey(), instance.InstanceKey, StringComparison.OrdinalIgnoreCase))
             {
                 try

@@ -46,7 +46,8 @@ public static class ChildSessionProcessLauncher
         uint targetSessionId,
         string executablePath,
         string arguments,
-        string? workingDirectory = null)
+        string? workingDirectory = null,
+        bool allowUnelevatedFallback = true)
     {
         if (!File.Exists(executablePath))
             return SessionLaunchResult.Fail($"未找到代理可执行文件: {executablePath}");
@@ -65,7 +66,7 @@ public static class ChildSessionProcessLauncher
         {
             try
             {
-                var wtsResult = LaunchFromToken(wtsToken, targetSessionId, commandLine, workDir);
+                var wtsResult = LaunchFromToken(wtsToken, targetSessionId, commandLine, workDir, allowUnelevatedFallback);
                 if (wtsResult.Success)
                     return wtsResult;
             }
@@ -82,7 +83,7 @@ public static class ChildSessionProcessLauncher
         string lastError = "未尝试启动。";
         foreach (var anchorPid in anchorPids)
         {
-            var attempt = LaunchFromAnchorPid(anchorPid, targetSessionId, commandLine, workDir);
+            var attempt = LaunchFromAnchorPid(anchorPid, targetSessionId, commandLine, workDir, allowUnelevatedFallback);
             if (attempt.Success)
                 return attempt;
             lastError = attempt.Message;
@@ -95,7 +96,8 @@ public static class ChildSessionProcessLauncher
         int anchorPid,
         uint targetSessionId,
         string commandLine,
-        string workDir)
+        string workDir,
+        bool allowUnelevatedFallback)
     {
         IntPtr hProcess = IntPtr.Zero;
         IntPtr hToken = IntPtr.Zero;
@@ -109,7 +111,7 @@ public static class ChildSessionProcessLauncher
             if (!OpenProcessToken(hProcess, TOKEN_DUPLICATE | TOKEN_QUERY, out hToken))
                 return SessionLaunchResult.Fail($"OpenProcessToken(PID {anchorPid}) failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
 
-            return LaunchFromToken(hToken, targetSessionId, commandLine, workDir);
+            return LaunchFromToken(hToken, targetSessionId, commandLine, workDir, allowUnelevatedFallback);
         }
         finally
         {
@@ -122,7 +124,8 @@ public static class ChildSessionProcessLauncher
         IntPtr hToken,
         uint targetSessionId,
         string commandLine,
-        string workDir)
+        string workDir,
+        bool allowUnelevatedFallback)
     {
         IntPtr hLinkedToken = IntPtr.Zero;
         IntPtr hPrimaryToken = IntPtr.Zero;
@@ -145,6 +148,15 @@ public static class ChildSessionProcessLauncher
                 if (elevatedResult.Success)
                     return elevatedResult;
                 elevatedFailure = elevatedResult.Message;
+            }
+
+            // When the caller can escalate via SYSTEM task/service, do not spawn a sacrificial
+            // unelevated agent first: the pipe server only accepts a single connection, so a
+            // short-lived unelevated agent connecting and being killed would break the pipe.
+            if (!allowUnelevatedFallback)
+            {
+                return SessionLaunchResult.Fail(
+                    elevatedFailure ?? $"未能直接以提权令牌在子会话 #{targetSessionId} 中启动代理。");
             }
 
             if (!DuplicateTokenEx(hToken, MAXIMUM_ALLOWED, IntPtr.Zero, SecurityImpersonation, TokenPrimary, out hPrimaryToken))
@@ -326,19 +338,13 @@ public static class ChildSessionProcessLauncher
         CancellationToken cancellationToken = default)
     {
         var args = $"--pipe \"{pipeName}\"";
-        var direct = LaunchInSession(targetSessionId, agentExePath, args);
         var isAdmin = ChildSessionEnvironmentService.IsAdministrator();
+        var direct = LaunchInSession(targetSessionId, agentExePath, args, allowUnelevatedFallback: !isAdmin);
         if (ShouldKeepDirectLaunch(direct.Success, direct.Elevated, isAdmin))
         {
             return (true, direct.Message);
         }
 
-        // A direct launch with an unelevated token still leaves the door open: escalate to the
-        // SYSTEM task/service paths so scripts whose exe requires Administrator work (740 otherwise).
-        // The unelevated agent already holds the pipe connection, so it must go first.
-        if (direct.Success && !direct.Elevated)
-            TryStopProcess(direct.Pid);
-        var unelevatedLaunch = direct.Success ? direct : null;
         if (isAdmin)
         {
             var taskResult = await LaunchViaOneShotSystemTaskAsync(
@@ -360,8 +366,11 @@ public static class ChildSessionProcessLauncher
             if (serviceResult.Success)
                 return serviceResult;
 
-            if (unelevatedLaunch is not null)
-                return (true, $"{unelevatedLaunch.Message}；提权回退失败，代理保持非管理员: {serviceResult.Message}");
+            // Both SYSTEM escalation paths failed: only now fall back to launching an unelevated
+            // agent so non-admin scripts can still run without racing the pipe server earlier.
+            var unelevated = LaunchInSession(targetSessionId, agentExePath, args, allowUnelevatedFallback: true);
+            if (unelevated.Success)
+                return (true, $"{unelevated.Message}；提权回退失败，代理保持非管理员: {serviceResult.Message}");
 
             return (false, $"{taskResult.Message}；备选临时系统服务也启动失败: {serviceResult.Message}");
         }
@@ -478,20 +487,6 @@ public static class ChildSessionProcessLauncher
             {
                 // Best effort cleanup.
             }
-        }
-    }
-
-    private static void TryStopProcess(int pid)
-    {
-        try
-        {
-            using var proc = Process.GetProcessById(pid);
-            if (!proc.HasExited)
-                proc.Kill();
-        }
-        catch
-        {
-            // Best effort: the agent may have exited on its own.
         }
     }
 

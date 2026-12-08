@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ScriptManager.Core.Models;
 
 /// <summary>
@@ -18,7 +20,7 @@ public static class QueueTimeout
         if (string.IsNullOrWhiteSpace(input))
             return true;
 
-        if (!int.TryParse(input.Trim(), out var value))
+        if (!int.TryParse(input.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
         {
             error = "请输入整数分钟数，或留空表示不限时。";
             return false;

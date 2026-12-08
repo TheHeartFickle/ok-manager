@@ -251,6 +251,7 @@ public partial class ScriptItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(QueueBadgeText));
         OnPropertyChanged(nameof(TargetSummaryText));
         OnPropertyChanged(nameof(TargetSequenceText));
+        OnPropertyChanged(nameof(QueueTimeoutTooltip));
         if (RunState == ScriptRunState.Idle && QueueStatus is null)
         {
             StatusMessage = Loc.Get("Common_Ready");
@@ -550,6 +551,7 @@ public partial class ScriptItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsChildSessionSelected));
         OnPropertyChanged(nameof(TargetSummaryText));
         OnPropertyChanged(nameof(TargetSequenceText));
+        OnPropertyChanged(nameof(QueueTimeoutTooltip));
     }
 
     [ObservableProperty]
@@ -751,19 +753,23 @@ public partial class ScriptItemViewModel : ViewModelBase
 
     // ---- Queue: per-project run timeout, typed as free-form minutes ----
 
+    private int? _queueTimeoutMinutes;
+
     /// <summary>Raw user input; empty = no limit. Invalid input is shown but never saved or applied.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(QueueTimeoutStateValue))]
-    [NotifyPropertyChangedFor(nameof(QueueTimeoutMinutes))]
     [NotifyPropertyChangedFor(nameof(IsQueueTimeoutInvalid))]
     [NotifyPropertyChangedFor(nameof(QueueTimeoutTooltip))]
     private string _queueTimeoutInput = string.Empty;
 
     partial void OnQueueTimeoutInputChanged(string value)
-        => QueueTimeoutInputChanged?.Invoke(this, EventArgs.Empty);
-
-    /// <summary>Raised after the user edits the timeout; the host saves the (valid) value.</summary>
-    public event EventHandler? QueueTimeoutInputChanged;
+    {
+        if (QueueTimeout.TryParseMinutes(value, out var minutes, out _) && _queueTimeoutMinutes != minutes)
+        {
+            _queueTimeoutMinutes = minutes;
+            OnPropertyChanged(nameof(QueueTimeoutStateValue));
+            OnPropertyChanged(nameof(QueueTimeoutMinutes));
+        }
+    }
 
     public bool IsQueueTimeoutInvalid => !QueueTimeout.TryParseMinutes(QueueTimeoutInput, out _, out _);
 
@@ -771,24 +777,29 @@ public partial class ScriptItemViewModel : ViewModelBase
     public string QueueTimeoutTooltip
         => IsQueueTimeoutInvalid ? Loc.Get("Scripts_QueueTimeoutInvalid") : Loc.Get("Scripts_QueueTimeoutTooltip");
 
-    /// <summary>Validated value for <see cref="InstalledScriptState.QueueTimeoutMinutes"/>; null = no limit.</summary>
-    public int? QueueTimeoutStateValue
-    {
-        get
-        {
-            QueueTimeout.TryParseMinutes(QueueTimeoutInput, out var minutes, out _);
-            return minutes;
-        }
-    }
+    /// <summary>Last valid value for <see cref="InstalledScriptState.QueueTimeoutMinutes"/>; null = no limit.</summary>
+    public int? QueueTimeoutStateValue => _queueTimeoutMinutes;
 
     /// <summary>The validated timeout in effect for queue runs; null = no limit.</summary>
-    public int? QueueTimeoutMinutes => QueueTimeoutStateValue;
+    public int? QueueTimeoutMinutes => _queueTimeoutMinutes;
 
-    /// <summary>Initializes the timeout input from persisted state without raising the save event.</summary>
+    /// <summary>Initializes the timeout input from persisted state without triggering a save.</summary>
     public void LoadQueueTimeoutFromState(InstalledScriptState? state)
     {
-        QueueTimeoutInput = state?.QueueTimeoutMinutes is { } m ? m.ToString() : string.Empty;
-        OnPropertyChanged(nameof(QueueTimeoutInput));
+        var wasRefreshing = IsRefreshingQueueOptions;
+        IsRefreshingQueueOptions = true;
+        try
+        {
+            var saved = state?.QueueTimeoutMinutes;
+            _queueTimeoutMinutes = saved is { } m && QueueTimeout.IsValid(m) ? m : null;
+            QueueTimeoutInput = _queueTimeoutMinutes is { } valid
+                ? valid.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+        }
+        finally
+        {
+            IsRefreshingQueueOptions = wasRefreshing;
+        }
     }
 
 
