@@ -3,6 +3,13 @@
 Each release has a `## vX.Y.Z (YYYY-MM-DD)` section. The release workflow copies the section of the
 tagged version into the GitHub release notes, and OK-Manager shows it as the update notes.
 
+## v0.1.29 (2026-12-08)
+- Enforced a single running instance per user across sessions: launching again activates the existing window, while `--wake` and `--autostart` exit cleanly instead of opening duplicate instances and firing scheduled slots twice (#26).
+- If today's queue has already completed and OK-Manager was exited, Windows auto-start on the same logical day now exits immediately.
+- Moved the "Do not start in Child Session" logon-task suppression setting from Settings to the Child Session page.
+- Disabled PyAppify self-update checks and launcher interactions (`OK_DISABLE_PYAPPIFY=1`, `PYAPPIFY_VERSION=0`) when launching `ok-script` projects directly.
+- Logged app version and Windows edition/build on startup, and added Windows edition, `fEnableWinStation`, active RDP port listener, and `localhost` resolution diagnostics on Child Session connection failures.
+
 ## v0.1.28 (2026-12-08)
 - Added MAA_Punish (Punishing: Gray Raven) and enabled Windows Child Session support for MaaEnd and Whimbox (#15, #18, #23).
 - Automatically clean up orphaned Child Sessions and added a "Log Off Other Sessions" button on the Child Session page (#25).

@@ -2,6 +2,13 @@
 
 每个版本对应一个 `## vX.Y.Z (YYYY-MM-DD)` 小节。发布流程会把对应版本的小节写入 GitHub Release 说明，OK-Manager 内也会将其作为更新说明显示。
 
+## v0.1.29 (2026-12-08)
+- 强制单实例运行：再次手动启动时直接激活已有窗口并退出，`--wake` 与 `--autostart` 检测到已有实例时静默退出，避免休眠唤醒或多开导致同一定时槽重复触发（#26）。
+- 当日队列已完成且已退出 OK-Manager 后，同日内重启电脑触发开机自启时会自动退出，不再重复驻留。
+- 将「子会话中不启动」登录计划任务设置从「设置」页移至「子会话」页。
+- 直接启动 `ok-script` 项目时禁用 PyAppify 自更新检查与启动器交互（`OK_DISABLE_PYAPPIFY=1`、`PYAPPIFY_VERSION=0`）。
+- 启动日志新增版本号与 Windows 系统版本/EditionID 记录，子会话连接失败诊断新增系统版本、`fEnableWinStation`、RDP 端口监听状态与 `localhost` 解析结果。
+
 ## v0.1.28 (2026-12-08)
 - 新增 MAA_Punish（战双帕弥什），并为 MaaEnd 和 Whimbox 开启 Windows 子会话支持（#15、#18、#23）。
 - 自动清理残留的孤儿 Windows 子会话，并在子会话页面新增「注销其他会话」按钮（#25）。
