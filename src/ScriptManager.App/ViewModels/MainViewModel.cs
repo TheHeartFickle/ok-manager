@@ -73,6 +73,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public NotificationsViewModel NotificationsVm { get; }
     public SchedulingViewModel SchedulingVm { get; }
     public PowerCountdownViewModel PowerCountdownVm { get; }
+    public AboutViewModel AboutVm { get; } = new();
 
     public MainViewModel()
     {
@@ -1592,6 +1593,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(IsSettingsSelected))]
     [NotifyPropertyChangedFor(nameof(IsNotificationsSelected))]
     [NotifyPropertyChangedFor(nameof(IsSchedulingSelected))]
+    [NotifyPropertyChangedFor(nameof(IsAboutSelected))]
     private string _activeNavKey = "Scripts";
 
     [ObservableProperty]
@@ -1607,6 +1609,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public bool IsSettingsSelected => ActiveNavKey == "Settings";
     public bool IsNotificationsSelected => ActiveNavKey == "Notifications";
     public bool IsSchedulingSelected => ActiveNavKey == "Scheduling";
+    public bool IsAboutSelected => ActiveNavKey == "About";
 
     [RelayCommand]
     private void SelectScripts()
@@ -1680,6 +1683,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         SettingsVm.Reload();
         ActiveNavKey = "Settings";
         CurrentPage = SettingsVm;
+    }
+
+    [RelayCommand]
+    private void SelectAbout()
+    {
+        ActiveNavKey = "About";
+        CurrentPage = AboutVm;
     }
 
     private void StartDayRolloverMonitor()

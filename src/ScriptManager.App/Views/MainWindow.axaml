@@ -28,7 +28,6 @@
                 <StackPanel DockPanel.Dock="Top" Margin="6,0,6,20" Spacing="4">
                     <TextBlock Text="{Binding [App_Name], Source={x:Static loc:Loc.Instance}}" FontSize="20" FontWeight="Bold" />
                     <TextBlock Text="{Binding [App_Subtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding SettingsVm.CurrentVersionText}" Classes="muted" FontSize="11" />
                 </StackPanel>
 
                 <!-- 导航按钮 -->
@@ -124,6 +123,16 @@
                                 <TextBlock Text="{Binding [Nav_NewVersionBadge], Source={x:Static loc:Loc.Instance}}" FontSize="11"
                                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                             </Border>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="nav-item"
+                            AutomationProperties.Name="{Binding [Nav_About], Source={x:Static loc:Loc.Instance}}"
+                            Classes.active="{Binding IsAboutSelected}"
+                            Command="{Binding SelectAboutCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource NavAboutIcon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding [Nav_About], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

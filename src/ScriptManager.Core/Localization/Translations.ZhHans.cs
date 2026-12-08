@@ -16,6 +16,24 @@ internal static partial class Translations
         ["Nav_Settings"] = "设置",
         ["Nav_NewVersionBadge"] = "有新版本",
 
+        ["Nav_About"] = "关于",
+
+        ["About_Title"] = "关于",
+
+        ["About_Subtitle"] = "版本、官网与社区",
+
+        ["About_Version"] = "版本",
+
+        ["About_LinksTitle"] = "链接",
+
+        ["About_Website"] = "官网与文档",
+
+        ["About_Community"] = "社区",
+
+        ["About_GitHub"] = "GitHub 源码",
+
+        ["About_Sponsor"] = "爱发电赞助",
+
         // Common
         ["Common_Ready"] = "就绪",
         ["Common_Ok"] = "确定",
@@ -351,8 +369,9 @@ internal static partial class Translations
         ["Child_RestartNowBtn"] = "立即重启电脑",
         ["Child_RestartFailed"] = "触发系统重启失败: {0}",
         ["Child_SessionIdFmt"] = "会话 #{0}",
-        ["Child_Res1080p"] = "1920 x 1080（全高清）",
+        ["Child_Res1080p"] = "1920 x 1080（推荐）",
         ["Child_Res720p"] = "1280 x 720（标清）",
+        ["Child_Res720pWarning"] = "大多数游戏无法在 1280 x 720 分辨率下运行，请确认后再选择。",
         ["Child_Res1440p"] = "2560 x 1440（2K）",
         ["Child_ResMatchPrimary"] = "跟随主显示器",
         ["Child_SystemUnsupportedShort"] = "系统不支持",

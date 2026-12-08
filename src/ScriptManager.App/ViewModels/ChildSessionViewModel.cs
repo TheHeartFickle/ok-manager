@@ -149,7 +149,11 @@ public partial class ChildSessionViewModel : ViewModelBase
     public ObservableCollection<string> Diagnostics { get; } = new();
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLowResolutionSelected))]
     private ChildSessionResolutionPreset _selectedResolution;
+
+    /// <summary>1280x720 is selected: most games do not run at that size.</summary>
+    public bool IsLowResolutionSelected => SelectedResolution is { MatchPrimary: false, Width: 1280, Height: 720 };
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsConnected))]

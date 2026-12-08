@@ -69,7 +69,7 @@
                 <StackPanel Spacing="12">
                     <TextBlock Text="{Binding [Child_RdpCardTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
 
-                    <Grid ColumnDefinitions="240,*" RowDefinitions="Auto,Auto" RowSpacing="10">
+                    <Grid ColumnDefinitions="240,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding [Child_LabelConnectionState], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" Classes="muted" />
                         <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ConnectionStatusText}" FontWeight="SemiBold" VerticalAlignment="Center" />
 
@@ -79,6 +79,11 @@
                                   ItemsSource="{Binding ResolutionPresets}"
                                   SelectedItem="{Binding SelectedResolution}"
                                   IsEnabled="{Binding CanConnect}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1"
+                                   Text="{Binding [Child_Res720pWarning], Source={x:Static loc:Loc.Instance}}"
+                                   IsVisible="{Binding IsLowResolutionSelected}"
+                                   Foreground="#D97706"
+                                   TextWrapping="Wrap" />
                     </Grid>
 
                     <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8" Margin="0,4,0,0">

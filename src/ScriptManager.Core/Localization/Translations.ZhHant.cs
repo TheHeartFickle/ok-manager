@@ -16,6 +16,24 @@ internal static partial class Translations
         ["Nav_Settings"] = "設定",
         ["Nav_NewVersionBadge"] = "有新版本",
 
+        ["Nav_About"] = "關於",
+
+        ["About_Title"] = "關於",
+
+        ["About_Subtitle"] = "版本、官網與社群",
+
+        ["About_Version"] = "版本",
+
+        ["About_LinksTitle"] = "連結",
+
+        ["About_Website"] = "官網與文件",
+
+        ["About_Community"] = "社群",
+
+        ["About_GitHub"] = "GitHub 原始碼",
+
+        ["About_Sponsor"] = "愛發電贊助",
+
         // Common
         ["Common_Ready"] = "就緒",
         ["Common_Ok"] = "確定",
@@ -351,8 +369,9 @@ internal static partial class Translations
         ["Child_RestartNowBtn"] = "立即重新啟動",
         ["Child_RestartFailed"] = "觸發系統重新啟動失敗: {0}",
         ["Child_SessionIdFmt"] = "工作階段 #{0}",
-        ["Child_Res1080p"] = "1920 x 1080（全高畫質）",
+        ["Child_Res1080p"] = "1920 x 1080（建議）",
         ["Child_Res720p"] = "1280 x 720（高畫質）",
+        ["Child_Res720pWarning"] = "大多數遊戲無法在 1280 x 720 解析度下執行，請確認後再選擇。",
         ["Child_Res1440p"] = "2560 x 1440（2K）",
         ["Child_ResMatchPrimary"] = "跟隨主顯示器",
         ["Child_SystemUnsupportedShort"] = "系統不支援",

@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptManager.App.ViewModels"
+             xmlns:loc="using:ScriptManager.Core.Localization"
+             x:Class="ScriptManager.App.Views.AboutView"
+             x:DataType="vm:AboutViewModel">
+
+    <ScrollViewer Padding="24,20">
+        <StackPanel Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding [About_Title], Source={x:Static loc:Loc.Instance}}" Classes="page-title" />
+                <TextBlock Text="{Binding [About_Subtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+            </StackPanel>
+
+            <!-- 应用与版本 -->
+            <Border Classes="card">
+                <Grid>
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [App_Name], Source={x:Static loc:Loc.Instance}}" FontSize="20" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding [App_Subtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+                            <TextBlock Text="{Binding [About_Version], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                            <SelectableTextBlock Text="{Binding VersionText}" FontSize="12" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 链接 -->
+            <Border Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding [About_LinksTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <Button Command="{Binding OpenLinkCommand}"
+                                CommandParameter="{x:Static vm:AboutViewModel.WebsiteUrl}"
+                                ToolTip.Tip="{x:Static vm:AboutViewModel.WebsiteUrl}"
+                                AutomationProperties.Name="{Binding [About_Website], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16" Height="16" Data="{StaticResource GlobeIcon}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding [About_Website], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding OpenLinkCommand}"
+                                CommandParameter="{x:Static vm:AboutViewModel.CommunityUrl}"
+                                ToolTip.Tip="{x:Static vm:AboutViewModel.CommunityUrl}"
+                                AutomationProperties.Name="{Binding [About_Community], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16" Height="16" Data="{StaticResource ChatIcon}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding [About_Community], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding OpenLinkCommand}"
+                                CommandParameter="{x:Static vm:AboutViewModel.GitHubUrl}"
+                                ToolTip.Tip="{x:Static vm:AboutViewModel.GitHubUrl}"
+                                AutomationProperties.Name="{Binding [About_GitHub], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16" Height="16" Data="{StaticResource GitHubMark}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding [About_GitHub], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding OpenLinkCommand}"
+                                CommandParameter="{x:Static vm:AboutViewModel.SponsorUrl}"
+                                ToolTip.Tip="{x:Static vm:AboutViewModel.SponsorUrl}"
+                                AutomationProperties.Name="{Binding [About_Sponsor], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16" Height="16" Data="{StaticResource HeartIcon}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding [About_Sponsor], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

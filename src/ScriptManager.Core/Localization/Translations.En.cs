@@ -16,6 +16,24 @@ internal static partial class Translations
         ["Nav_Settings"] = "Settings",
         ["Nav_NewVersionBadge"] = "Update",
 
+        ["Nav_About"] = "About",
+
+        ["About_Title"] = "About",
+
+        ["About_Subtitle"] = "Version, website and community",
+
+        ["About_Version"] = "Version",
+
+        ["About_LinksTitle"] = "Links",
+
+        ["About_Website"] = "Website & docs",
+
+        ["About_Community"] = "Community",
+
+        ["About_GitHub"] = "GitHub source code",
+
+        ["About_Sponsor"] = "Sponsor on Afdian",
+
         // Common
         ["Common_Ready"] = "Ready",
         ["Common_Ok"] = "OK",
@@ -351,8 +369,9 @@ internal static partial class Translations
         ["Child_RestartNowBtn"] = "Restart Now",
         ["Child_RestartFailed"] = "Failed to restart computer: {0}",
         ["Child_SessionIdFmt"] = "Session #{0}",
-        ["Child_Res1080p"] = "1920 x 1080 (Full HD)",
+        ["Child_Res1080p"] = "1920 x 1080 (Recommended)",
         ["Child_Res720p"] = "1280 x 720 (HD)",
+        ["Child_Res720pWarning"] = "Most games don't work at 1280 x 720. Choose it only if you are sure.",
         ["Child_Res1440p"] = "2560 x 1440 (2K)",
         ["Child_ResMatchPrimary"] = "Match Primary Monitor",
         ["Child_SystemUnsupportedShort"] = "Unsupported",
