@@ -34,7 +34,7 @@
     </UserControl.Styles>
 
     <ScrollViewer Padding="24,20">
-        <StackPanel Spacing="16" MaxWidth="780" HorizontalAlignment="Left">
+        <StackPanel Spacing="16">
             <StackPanel Spacing="4">
                 <TextBlock Text="{Binding [Sched_Title], Source={x:Static loc:Loc.Instance}}" Classes="page-title" />
                 <TextBlock Text="{Binding [Sched_Subtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" TextWrapping="Wrap" />
@@ -203,22 +203,28 @@
                             <TextBlock Classes="field-label" Text="{Binding [Sched_CountdownLabel], Source={x:Static loc:Loc.Instance}}" />
                             <ComboBox Width="140" ItemsSource="{Binding CountdownOptions}" SelectedItem="{Binding SelectedCountdown}" />
                         </StackPanel>
-                        <StackPanel Spacing="2">
-                            <CheckBox Content="{Binding [Sched_OnlyAfterAuto], Source={x:Static loc:Loc.Instance}}"
-                                      IsChecked="{Binding PowerActionOnlyAfterAutoRun}" />
-                            <TextBlock Text="{Binding [Sched_OnlyAfterAutoDesc], Source={x:Static loc:Loc.Instance}}"
-                                       Classes="muted" TextWrapping="Wrap" Margin="28,0,0,0" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding [Sched_OnlyAfterAuto], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding [Sched_OnlyAfterAutoDesc], Source={x:Static loc:Loc.Instance}}" Classes="muted" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{Binding [Sched_OnlyAfterAuto], Source={x:Static loc:Loc.Instance}}"
+                                          IsChecked="{Binding PowerActionOnlyAfterAutoRun}" />
+                        </Grid>
                     </StackPanel>
 
                     <Separator />
 
-                    <StackPanel Spacing="2">
-                        <CheckBox Content="{Binding [Sched_KeepAwake], Source={x:Static loc:Loc.Instance}}"
-                                  IsChecked="{Binding KeepAwakeWhileRunning}" />
-                        <TextBlock Text="{Binding [Sched_KeepAwakeDesc], Source={x:Static loc:Loc.Instance}}"
-                                   Classes="muted" TextWrapping="Wrap" Margin="28,0,0,0" />
-                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding [Sched_KeepAwake], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding [Sched_KeepAwakeDesc], Source={x:Static loc:Loc.Instance}}" Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{Binding [Sched_KeepAwake], Source={x:Static loc:Loc.Instance}}"
+                                      IsChecked="{Binding KeepAwakeWhileRunning}" />
+                    </Grid>
                 </StackPanel>
             </Border>
         </StackPanel>

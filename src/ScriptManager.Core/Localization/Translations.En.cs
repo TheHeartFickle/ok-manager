@@ -15,7 +15,6 @@ internal static partial class Translations
         ["Nav_Emulator"] = "Emulators",
         ["Nav_Settings"] = "Settings",
         ["Nav_NewVersionBadge"] = "Update",
-        ["Nav_ChildSessionStatus"] = "Child Session",
 
         // Common
         ["Common_Ready"] = "Ready",
@@ -46,7 +45,14 @@ internal static partial class Translations
 
         // Projects / Scripts
         ["Scripts_Title"] = "Projects",
-        ["Scripts_AddProjectBtn"] = "+ Add Built-in Project",
+        ["Scripts_AddProjectBtn"] = "+ Add Built-in Project",
+        ["Scripts_AddBtn"] = "Add Project",
+        ["Scripts_AddBuiltInItem"] = "Built-in project…",
+        ["Scripts_AddCustomItem"] = "Custom script…",
+        ["Scripts_GroupQueued"] = "In queue · {0}",
+        ["Scripts_GroupNotQueued"] = "Not in queue · {0}",
+        ["Scripts_GroupDragHint"] = "Drag cards to reorder within a group; use a card's switch to move it between groups",
+        ["Scripts_QueueToggleName"] = "Add to queue",
         ["Scripts_CheckAllUpdates"] = "Check All Updates",
         ["Scripts_UpdateAllFmt"] = "Update All ({0})",
         ["Scripts_Loading"] = "Loading projects...",
@@ -63,7 +69,8 @@ internal static partial class Translations
         ["Scripts_EmulatorInstancesMulti"] = "Emulator Instances (multi-select, run in order)",
         ["Scripts_NoEmulatorOptionsHint"] = "No emulator instances detected. Open Emulators or click Refresh to scan.",
         ["Scripts_RunReport"] = "Run Report",
-        ["Scripts_RunReportTooltip"] = "Open the latest run report with screenshots, stuck detection, and errors",
+        ["Scripts_RunReportTooltip"] = "Open the latest run report with screenshots, stuck detection, and errors",
+        ["Scripts_NoReportYet"] = "No run report yet: it is created when the project runs",
         ["Scripts_Uninstall"] = "Uninstall",
         ["Scripts_UninstallTooltip"] = "Delete installed files and remove from list",
         ["Scripts_AddDialogTitle"] = "Add Built-in Project",
@@ -215,9 +222,9 @@ internal static partial class Translations
         ["Queue_StartBtn"] = "Start Queue",
         ["Queue_Idle"] = "Queue idle",
         ["Queue_EmptyHint"] = "Select a task on any project card to add it to the queue",
-        ["Queue_AllCompleted"] = "{0} project(s) queued (all completed)",
-        ["Queue_PendingAndSkipped"] = "{0} queued ({1} pending, {2} completed skipped)",
-        ["Queue_QueuedOrder"] = "{0} project(s) queued, running in list order",
+        ["Queue_AllCompleted"] = "{0} project(s) · all done today",
+        ["Queue_PendingAndSkipped"] = "{0} project(s) · {1} pending · {2} done today",
+        ["Queue_QueuedOrder"] = "{0} project(s) · run in list order",
         ["Queue_AutoRun_Never"] = "Never",
         ["Queue_AutoRun_Immediate"] = "Immediately after app starts",
         ["Queue_AutoRun_After15Min"] = "15 minutes after app starts",

@@ -24,13 +24,15 @@
 
             <!-- 模拟器启动设置 -->
             <Border Classes="card">
-                <StackPanel Spacing="4">
-                    <CheckBox Content="{Binding [Emulator_AutoHideWindow], Source={x:Static loc:Loc.Instance}}"
-                              IsChecked="{Binding AutoHideEmulatorWindow}" />
-                    <TextBlock Text="{Binding [Emulator_AutoHideWindowDesc], Source={x:Static loc:Loc.Instance}}"
-                               Classes="muted"
-                               TextWrapping="Wrap" />
-                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [Emulator_AutoHideWindow], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding [Emulator_AutoHideWindowDesc], Source={x:Static loc:Loc.Instance}}" Classes="muted" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{Binding [Emulator_AutoHideWindow], Source={x:Static loc:Loc.Instance}}"
+                                  IsChecked="{Binding AutoHideEmulatorWindow}" />
+                </Grid>
             </Border>
 
             <!-- 模拟器实例列表 -->

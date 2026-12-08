@@ -74,19 +74,15 @@
                                             <StackPanel>
                                                 <!-- 可点击的运行汇总头部 -->
                                                 <Button Command="{Binding ToggleExpandedCommand}"
+                                                        AutomationProperties.Name="{Binding ExpandButtonText}"
+                                                        ToolTip.Tip="{Binding ExpandButtonText}"
                                                         HorizontalAlignment="Stretch"
                                                         HorizontalContentAlignment="Stretch"
                                                         Background="Transparent"
                                                         BorderThickness="0"
                                                         Padding="16,14">
-                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                                        <TextBlock Grid.Column="0"
-                                                                   Text="{Binding ExpandChevron}"
-                                                                   FontSize="14"
-                                                                   VerticalAlignment="Center"
-                                                                   Opacity="0.75" />
-
-                                                        <StackPanel Grid.Column="1" Spacing="4">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                        <StackPanel Spacing="4">
                                                             <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="4">
                                                                 <Border Classes="badge status-pill"
                                                                         Classes.ok="{Binding IsSucceeded}"
@@ -119,10 +115,12 @@
                                                                        TextWrapping="Wrap" />
                                                         </StackPanel>
 
-                                                        <TextBlock Grid.Column="2"
-                                                                   Text="{Binding ExpandButtonText}"
-                                                                   Classes="muted"
-                                                                   VerticalAlignment="Center" />
+                                                        <!-- The whole header expands the run; the chevron turns over when open. -->
+                                                        <PathIcon Grid.Column="1" Classes="chevron"
+                                                                  Classes.expanded="{Binding IsExpanded}"
+                                                                  Width="14" Height="14" Opacity="0.75"
+                                                                  Data="{StaticResource ChevronDownIcon}"
+                                                                  VerticalAlignment="Center" />
                                                     </Grid>
                                                 </Button>
 

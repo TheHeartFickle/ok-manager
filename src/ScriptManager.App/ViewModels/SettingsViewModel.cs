@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -36,7 +37,21 @@ public partial class LogonTaskItem : ObservableObject
     }
 
     public string Path { get; }
-    public string Name => Path.TrimStart('\\');
+    /// <summary>
+    /// A short name: the last part of the task path, without a trailing {GUID} or user SID
+    /// (the full path is the tooltip).
+    /// </summary>
+    public string Name => ShortName(Path);
+
+    internal static string ShortName(string path)
+    {
+        var name = path.TrimEnd('\\');
+        name = name[(name.LastIndexOf('\\') + 1)..];
+        name = Regex.Replace(name, @"\{[0-9A-Fa-f-]{36}\}$", "");
+        name = Regex.Replace(name, @"-S-1-5-[0-9-]+$", "");
+        name = name.Trim(' ', '-', '_');
+        return name.Length > 0 ? name : path.Trim('\\');
+    }
 
     [ObservableProperty]
     private bool _isBlocked;

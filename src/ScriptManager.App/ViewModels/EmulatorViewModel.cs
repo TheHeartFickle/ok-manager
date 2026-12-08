@@ -312,7 +312,7 @@ public sealed partial class EmulatorViewModel : ViewModelBase
             StatusMessage = Instances.Count == 0
                 ? Loc.Get("Emulator_NoneDetected")
                 : Loc.Format("Emulator_DetectedCount", Instances.Count, runningCount);
-            _setStatusBar?.Invoke(StatusMessage);
+            // The count stays on the emulator page: the status bar is for news, not standing state.
         }
         catch (Exception ex)
         {

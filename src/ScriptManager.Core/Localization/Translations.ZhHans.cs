@@ -15,7 +15,6 @@ internal static partial class Translations
         ["Nav_Emulator"] = "模拟器",
         ["Nav_Settings"] = "设置",
         ["Nav_NewVersionBadge"] = "有新版本",
-        ["Nav_ChildSessionStatus"] = "子会话状态",
 
         // Common
         ["Common_Ready"] = "就绪",
@@ -46,7 +45,14 @@ internal static partial class Translations
 
         // Projects / Scripts
         ["Scripts_Title"] = "项目管理",
-        ["Scripts_AddProjectBtn"] = "+ 添加内置项目",
+        ["Scripts_AddProjectBtn"] = "+ 添加内置项目",
+        ["Scripts_AddBtn"] = "添加项目",
+        ["Scripts_AddBuiltInItem"] = "内置项目…",
+        ["Scripts_AddCustomItem"] = "自定义脚本…",
+        ["Scripts_GroupQueued"] = "队列中 · {0}",
+        ["Scripts_GroupNotQueued"] = "未加入队列 · {0}",
+        ["Scripts_GroupDragHint"] = "拖动卡片可在同一组内调整顺序；用卡片右侧的开关在两组之间移动",
+        ["Scripts_QueueToggleName"] = "加入队列",
         ["Scripts_CheckAllUpdates"] = "检查全部更新",
         ["Scripts_UpdateAllFmt"] = "全部更新 ({0})",
         ["Scripts_Loading"] = "正在加载项目...",
@@ -63,7 +69,8 @@ internal static partial class Translations
         ["Scripts_EmulatorInstancesMulti"] = "模拟器实例（可多选，按顺序执行）",
         ["Scripts_NoEmulatorOptionsHint"] = "未检测到模拟器实例，请在「模拟器」页或点击刷新扫描。",
         ["Scripts_RunReport"] = "运行报告",
-        ["Scripts_RunReportTooltip"] = "打开最近一次运行的报告：定时截图，重点标出卡住与报错",
+        ["Scripts_RunReportTooltip"] = "打开最近一次运行的报告：定时截图，重点标出卡住与报错",
+        ["Scripts_NoReportYet"] = "还没有运行报告：项目运行后生成",
         ["Scripts_Uninstall"] = "卸载",
         ["Scripts_UninstallTooltip"] = "删除已安装的文件并从列表中移除",
         ["Scripts_AddDialogTitle"] = "添加内置项目",
@@ -215,9 +222,9 @@ internal static partial class Translations
         ["Queue_StartBtn"] = "开始队列",
         ["Queue_Idle"] = "队列空闲",
         ["Queue_EmptyHint"] = "在项目卡片上选择要执行的任务即可加入队列",
-        ["Queue_AllCompleted"] = "已加入 {0} 个项目（已全部完成）",
-        ["Queue_PendingAndSkipped"] = "已加入 {0} 个项目（待执行 {1} 个，已跳过 {2} 个已完成）",
-        ["Queue_QueuedOrder"] = "已加入 {0} 个项目，按列表顺序执行",
+        ["Queue_AllCompleted"] = "{0} 个项目 · 今日已全部完成",
+        ["Queue_PendingAndSkipped"] = "{0} 个项目 · {1} 个待执行 · {2} 个今日已完成",
+        ["Queue_QueuedOrder"] = "{0} 个项目 · 按列表顺序执行",
         ["Queue_AutoRun_Never"] = "从不",
         ["Queue_AutoRun_Immediate"] = "启动后立即运行",
         ["Queue_AutoRun_After15Min"] = "启动 15 分钟后",

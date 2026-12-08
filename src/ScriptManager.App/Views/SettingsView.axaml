@@ -6,7 +6,7 @@
              x:DataType="vm:SettingsViewModel">
 
     <ScrollViewer Padding="24,20">
-        <StackPanel Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
+        <StackPanel Spacing="16">
             <StackPanel Spacing="4">
                 <TextBlock Text="{Binding [Settings_Title], Source={x:Static loc:Loc.Instance}}" Classes="page-title" />
                 <TextBlock Text="{Binding [Settings_Subtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
@@ -56,7 +56,11 @@
 
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <TextBlock Text="{Binding UpdateStatus}" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center" />
-                        <CheckBox Grid.Column="1" Content="{Binding [Settings_AutoCheckUpdate], Source={x:Static loc:Loc.Instance}}" IsChecked="{Binding AutoCheckAppUpdate}" />
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoCheckAppUpdate}"
+                                      OnContent="{Binding [Settings_AutoCheckUpdate], Source={x:Static loc:Loc.Instance}}"
+                                      OffContent="{Binding [Settings_AutoCheckUpdate], Source={x:Static loc:Loc.Instance}}"
+                                      AutomationProperties.Name="{Binding [Settings_AutoCheckUpdate], Source={x:Static loc:Loc.Instance}}"
+                                      MinWidth="0" VerticalAlignment="Center" />
                     </Grid>
                 </StackPanel>
             </Border>
@@ -123,7 +127,9 @@
                             <TextBlock Text="{Binding [Settings_RunReportDesc], Source={x:Static loc:Loc.Instance}}"
                                        Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
-                        <CheckBox Grid.Column="1" Content="{Binding [Common_Enable], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Top" IsChecked="{Binding RunReportEnabled}" />
+                        <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{Binding [Settings_RunReportTitle], Source={x:Static loc:Loc.Instance}}"
+                                      IsChecked="{Binding RunReportEnabled}" />
                     </Grid>
                     <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" IsEnabled="{Binding RunReportEnabled}">
                         <TextBlock Text="{Binding [Settings_ScreenshotInterval], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />

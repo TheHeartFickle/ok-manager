@@ -16,7 +16,7 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button Content="{Binding [Logs_ClearView], Source={x:Static loc:Loc.Instance}}" Command="{Binding ClearLogsCommand}" />
-                    <Button Content="{Binding [Logs_ExportLogs], Source={x:Static loc:Loc.Instance}}" Classes="accent" Command="{Binding ExportLogsCommand}" />
+                    <Button Content="{Binding [Logs_ExportLogs], Source={x:Static loc:Loc.Instance}}" Command="{Binding ExportLogsCommand}" />
                     <Button Content="{Binding [Logs_OpenFolder], Source={x:Static loc:Loc.Instance}}" Command="{Binding OpenLogsFolderCommand}" />
                 </StackPanel>
             </Grid>

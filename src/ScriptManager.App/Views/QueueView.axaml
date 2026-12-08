@@ -15,7 +15,7 @@
                         <TextBlock Text="{Binding [Queue_Title], Source={x:Static loc:Loc.Instance}}" Classes="section-title" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding QueuedCountText}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <TextBlock Text="{Binding QueueStatusText}" Classes="muted" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding QueueStatusText}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding ShowQueueStatus}" />
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="&#x25F7;" FontSize="13" Opacity="0.72" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding ScheduleSummaryText}" Classes="muted"
@@ -26,8 +26,12 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button Command="{Binding ChildSession.ShowPreviewCommand, FallbackValue={x:Null}}"
+                <!-- UniformGrid: the child session button and the start/stop button are always the same size
+                     (hidden children take no cell). -->
+                <UniformGrid Grid.Column="1" Rows="1" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Button Classes="queue-start"
+                            HorizontalAlignment="Stretch"
+                            Command="{Binding ChildSession.ShowPreviewCommand, FallbackValue={x:Null}}"
                             IsVisible="{Binding ChildSession.IsConnected, FallbackValue=False}"
                             VerticalAlignment="Center"
                             ToolTip.Tip="{Binding [Queue_ViewChildSessionTip], Source={x:Static loc:Loc.Instance}}">
@@ -35,6 +39,7 @@
                     </Button>
                     <Panel VerticalAlignment="Center">
                         <Button Classes="accent queue-start"
+                                HorizontalAlignment="Stretch"
                                 Command="{Binding StartQueueCommand}"
                                 IsEnabled="{Binding CanStartQueue}"
                                 IsVisible="{Binding !IsQueueRunning}"
@@ -44,7 +49,8 @@
                                 <TextBlock Text="{Binding [Queue_StartBtn], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="queue-start"
+                        <Button Classes="danger queue-start"
+                                HorizontalAlignment="Stretch"
                                 Command="{Binding StopQueueCommand}"
                                 IsVisible="{Binding IsQueueRunning}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -53,7 +59,7 @@
                             </StackPanel>
                         </Button>
                     </Panel>
-                </StackPanel>
+                </UniformGrid>
             </Grid>
 
             <Border IsVisible="{Binding Countdown.IsActive}"

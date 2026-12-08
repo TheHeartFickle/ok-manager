@@ -70,11 +70,9 @@ public sealed partial class RunHistoryEntryViewModel : ViewModelBase
     public ObservableCollection<RunHistoryItemViewModel> Items { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ExpandChevron))]
     [NotifyPropertyChangedFor(nameof(ExpandButtonText))]
     private bool _isExpanded;
 
-    public string ExpandChevron => IsExpanded ? "▾" : "▸";
     public string ExpandButtonText => IsExpanded ? Loc.Get("Reports_Collapse") : Loc.Get("Reports_Expand");
 
     public string RunTypeText => Entry.IsQueueRun ? Loc.Get("Reports_QueueRun") : Loc.Get("Reports_SingleRun");

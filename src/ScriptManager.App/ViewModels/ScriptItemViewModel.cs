@@ -581,6 +581,7 @@ public partial class ScriptItemViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsBusy))]
     [NotifyPropertyChangedFor(nameof(IsRunning))]
     [NotifyPropertyChangedFor(nameof(IsQueueWaiting))]
+    [NotifyPropertyChangedFor(nameof(IsQueueCancelled))]
     [NotifyPropertyChangedFor(nameof(IsQueueCompleted))]
     [NotifyPropertyChangedFor(nameof(IsCardError))]
     [NotifyPropertyChangedFor(nameof(CanStart))]
@@ -596,9 +597,12 @@ public partial class ScriptItemViewModel : ViewModelBase
     /// <summary>report.html of the latest run; null until a run wrote one.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasReport))]
+    [NotifyPropertyChangedFor(nameof(ReportTooltip))]
     private string? _lastReportPath;
 
     public bool HasReport => LastReportPath is not null;
+
+    public string ReportTooltip => Loc.Get(HasReport ? "Scripts_RunReportTooltip" : "Scripts_NoReportYet");
 
     [ObservableProperty]
     private string _statusMessage;
@@ -704,6 +708,7 @@ public partial class ScriptItemViewModel : ViewModelBase
             OnPropertyChanged(nameof(ShowDesktopOnlySessionPicker));
             OnPropertyChanged(nameof(ShowTargetSelector));
             OnPropertyChanged(nameof(IsQueueWaiting));
+            OnPropertyChanged(nameof(IsQueueCancelled));
             OnPropertyChanged(nameof(IsQueueCompleted));
             OnPropertyChanged(nameof(IsCardError));
             OnPropertyChanged(nameof(QueueBadgeText));
@@ -771,6 +776,7 @@ public partial class ScriptItemViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(QueueBadgeText))]
     [NotifyPropertyChangedFor(nameof(IsQueueWaiting))]
+    [NotifyPropertyChangedFor(nameof(IsQueueCancelled))]
     [NotifyPropertyChangedFor(nameof(IsQueueCompleted))]
     [NotifyPropertyChangedFor(nameof(IsCardError))]
     private QueueItemStatus? _queueStatus;
@@ -784,7 +790,20 @@ public partial class ScriptItemViewModel : ViewModelBase
     /// <summary>In the queue and waiting (not running, completed, or errored): blue indicator.</summary>
     public bool IsQueueWaiting => IsInQueue && !IsRunning && !IsCardError && !IsQueueCompleted;
 
-    public string QueueBadgeText => QueueStatus switch
+    /// <summary>Stopped by the user in the queue (and not running again): amber badge, not the blue "queued" one.</summary>
+    public bool IsQueueCancelled => !IsRunning && QueueStatus == QueueItemStatus.Cancelled;
+
+    /// <summary>
+    /// Header shown above this card when it is the first of its group ("In queue · 2" / "Not in queue · 4");
+    /// null for the other cards. Set by <see cref="ScriptsViewModel"/> whenever the list or the groups change.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGroupHeader))]
+    private string? _groupHeaderText;
+
+    public bool ShowGroupHeader => GroupHeaderText is not null;
+
+        public string QueueBadgeText => QueueStatus switch
     {
         QueueItemStatus.Running => Loc.Get("Scripts_QueueBadgeRunning"),
         QueueItemStatus.Succeeded => Loc.Get("Scripts_QueueBadgeSucceeded"),

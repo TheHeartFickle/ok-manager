@@ -53,7 +53,11 @@ public partial class QueueViewModel : ViewModelBase
     private int _pendingCount;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowQueueStatus))]
     private string _queueStatusText;
+
+    /// <summary>The status line is hidden while it only says the queue is idle: the start button says that already.</summary>
+    public bool ShowQueueStatus => !string.IsNullOrEmpty(QueueStatusText) && QueueStatusText != Loc.Get("Queue_Idle");
 
     public bool CanStartQueue => !IsQueueRunning && PendingCount > 0;
 

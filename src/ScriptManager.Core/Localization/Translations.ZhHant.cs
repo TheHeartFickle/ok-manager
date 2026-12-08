@@ -15,7 +15,6 @@ internal static partial class Translations
         ["Nav_Emulator"] = "模擬器",
         ["Nav_Settings"] = "設定",
         ["Nav_NewVersionBadge"] = "有新版本",
-        ["Nav_ChildSessionStatus"] = "子工作階段狀態",
 
         // Common
         ["Common_Ready"] = "就緒",
@@ -46,7 +45,14 @@ internal static partial class Translations
 
         // Projects / Scripts
         ["Scripts_Title"] = "專案管理",
-        ["Scripts_AddProjectBtn"] = "+ 新增內建專案",
+        ["Scripts_AddProjectBtn"] = "+ 新增內建專案",
+        ["Scripts_AddBtn"] = "新增專案",
+        ["Scripts_AddBuiltInItem"] = "內建專案…",
+        ["Scripts_AddCustomItem"] = "自訂腳本…",
+        ["Scripts_GroupQueued"] = "佇列中 · {0}",
+        ["Scripts_GroupNotQueued"] = "未加入佇列 · {0}",
+        ["Scripts_GroupDragHint"] = "拖曳卡片可在同一組內調整順序；用卡片右側的開關在兩組之間移動",
+        ["Scripts_QueueToggleName"] = "加入佇列",
         ["Scripts_CheckAllUpdates"] = "檢查全部更新",
         ["Scripts_UpdateAllFmt"] = "全部更新 ({0})",
         ["Scripts_Loading"] = "正在載入專案...",
@@ -63,7 +69,8 @@ internal static partial class Translations
         ["Scripts_EmulatorInstancesMulti"] = "模擬器執行個體（可多選，依序執行）",
         ["Scripts_NoEmulatorOptionsHint"] = "未偵測到模擬器執行個體，請在「模擬器」頁面或點擊重新整理掃描。",
         ["Scripts_RunReport"] = "執行報告",
-        ["Scripts_RunReportTooltip"] = "開啟最近一次執行的報告：定時截圖，重點標示卡住與錯誤",
+        ["Scripts_RunReportTooltip"] = "開啟最近一次執行的報告：定時截圖，重點標示卡住與錯誤",
+        ["Scripts_NoReportYet"] = "還沒有執行報告：專案執行後產生",
         ["Scripts_Uninstall"] = "解除安裝",
         ["Scripts_UninstallTooltip"] = "刪除已安裝的檔案並從清單中移除",
         ["Scripts_AddDialogTitle"] = "新增內建專案",
@@ -215,9 +222,9 @@ internal static partial class Translations
         ["Queue_StartBtn"] = "開始佇列",
         ["Queue_Idle"] = "佇列閒置",
         ["Queue_EmptyHint"] = "在專案卡片上選擇要執行的任務即可加入佇列",
-        ["Queue_AllCompleted"] = "已加入 {0} 個專案（已全部完成）",
-        ["Queue_PendingAndSkipped"] = "已加入 {0} 個專案（待執行 {1} 個，已略過 {2} 個已完成）",
-        ["Queue_QueuedOrder"] = "已加入 {0} 個專案，依清單順序執行",
+        ["Queue_AllCompleted"] = "{0} 個專案 · 今日已全部完成",
+        ["Queue_PendingAndSkipped"] = "{0} 個專案 · {1} 個待執行 · {2} 個今日已完成",
+        ["Queue_QueuedOrder"] = "{0} 個專案 · 依清單順序執行",
         ["Queue_AutoRun_Never"] = "從不",
         ["Queue_AutoRun_Immediate"] = "啟動後立即執行",
         ["Queue_AutoRun_After15Min"] = "啟動 15 分鐘後",

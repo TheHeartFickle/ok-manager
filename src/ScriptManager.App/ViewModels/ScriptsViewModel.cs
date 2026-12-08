@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ScriptManager.Core.Localization;
@@ -34,6 +35,7 @@ public partial class ScriptsViewModel : ViewModelBase
         {
             UpdateQueueCount();
             NotifyPendingUpdatesChanged();
+            RefreshGroupHeaders();
         };
         _bannerMessage = Loc.Get("Scripts_Loading");
     }
@@ -164,6 +166,7 @@ public partial class ScriptsViewModel : ViewModelBase
 
     public void RefreshLocalization()
     {
+        RefreshGroupHeaders();
         foreach (var script in Scripts)
         {
             script.RefreshLocalization();
@@ -225,17 +228,22 @@ public partial class ScriptsViewModel : ViewModelBase
                 _customManifests[custom.Id] = CustomScriptService.CreateManifest(custom);
         }
 
-        // Only projects the user added are shown, in the order they were added.
+        // Only projects the user added are shown: queued projects first, each group in the saved order.
+        var items = new List<ScriptItemViewModel>();
         foreach (var id in _appState.AddedProjectIds)
         {
             if (_catalog.TryGetValue(id, out var manifest))
             {
-                Scripts.Add(CreateItem(manifest));
+                items.Add(CreateItem(manifest));
             }
             else if (_customManifests.TryGetValue(id, out var customManifest))
             {
-                Scripts.Add(CreateCustomItem(customManifest));
+                items.Add(CreateCustomItem(customManifest));
             }
+        }
+        foreach (var item in items.Where(i => i.IsInQueue).Concat(items.Where(i => !i.IsInQueue)))
+        {
+            Scripts.Add(item);
         }
 
         IsLoading = false;
@@ -288,7 +296,7 @@ public partial class ScriptsViewModel : ViewModelBase
 
             var manifest = ManifestService.CreateEffectiveManifest(catalogManifest, detected.SourceType, installDir);
             var item = AttachItem(new ScriptItemViewModel(manifest, state, _paths, _isChildSessionSupportedBySystem));
-            Scripts.Add(item);
+            AddToList(item);
             added.Add(item);
             ProjectAdded?.Invoke(item);
         }
@@ -363,6 +371,10 @@ public partial class ScriptsViewModel : ViewModelBase
                     break;
                 case nameof(ScriptItemViewModel.IsQueueCompleted):
                     UpdateQueueCount();
+                    break;
+                case nameof(ScriptItemViewModel.IsInQueue):
+                    // After the switch has finished handling its click, not in the middle of it.
+                    Dispatcher.UIThread.Post(() => _ = PlaceByQueueAsync(item));
                     break;
                 case nameof(ScriptItemViewModel.SelectedResolutionOption):
                     if (!item.IsRefreshingQueueOptions) await SaveScriptStateAsync(item);
@@ -686,7 +698,7 @@ public partial class ScriptsViewModel : ViewModelBase
             Scripts.Remove(existing);
         }
 
-        Scripts.Add(item);
+        AddToList(item);
         ProjectAdded?.Invoke(item);
 
         CloseAddProject();
@@ -844,6 +856,61 @@ public partial class ScriptsViewModel : ViewModelBase
         {
             await StopScriptHandler(item);
         }
+    }
+
+    /// <summary>Index of the first card that is not queued: queued cards always come first.</summary>
+    private int QueuedCount(ScriptItemViewModel? except = null)
+        => Scripts.Count(s => s.IsInQueue && !ReferenceEquals(s, except));
+
+    /// <summary>Adds a new card at the end of its group (queued or not queued).</summary>
+    private void AddToList(ScriptItemViewModel item)
+    {
+        if (item.IsInQueue) Scripts.Insert(QueuedCount(), item);
+        else Scripts.Add(item);
+    }
+
+    /// <summary>
+    /// Keeps queued cards in front after a card is switched into or out of the queue: it moves to the
+    /// boundary, i.e. the end of the queued group or the top of the not-queued group. Saves the new order.
+    /// </summary>
+    private async Task PlaceByQueueAsync(ScriptItemViewModel item)
+    {
+        var from = Scripts.IndexOf(item);
+        if (from < 0) return;
+        RefreshGroupHeaders();
+        var queuedBefore = Scripts.Take(from).Count(s => s.IsInQueue);
+        var notQueuedBefore = from - queuedBefore;
+        // Already in place: a queued card with only queued cards above it, or a not-queued card with no
+        // queued card below it.
+        var inPlace = item.IsInQueue
+            ? notQueuedBefore == 0
+            : !Scripts.Skip(from + 1).Any(s => s.IsInQueue);
+        if (inPlace) return;
+
+        Scripts.Move(from, QueuedCount(item));
+        await SaveProjectOrderAsync();
+    }
+
+    /// <summary>Puts "In queue · n" above the first queued card and "Not in queue · n" above the first other card.</summary>
+    private void RefreshGroupHeaders()
+    {
+        var queued = Scripts.Count(s => s.IsInQueue);
+        var notQueued = Scripts.Count - queued;
+        for (var i = 0; i < Scripts.Count; i++)
+        {
+            var item = Scripts[i];
+            var first = i == 0 || Scripts[i - 1].IsInQueue != item.IsInQueue;
+            item.GroupHeaderText = !first ? null
+                : item.IsInQueue ? Loc.Format("Scripts_GroupQueued", queued)
+                : Loc.Format("Scripts_GroupNotQueued", notQueued);
+        }
+    }
+
+    /// <summary>The range of indexes a card can be dragged within: its own group (queued or not queued).</summary>
+    public (int First, int Last) GetDragRange(ScriptItemViewModel item)
+    {
+        var queued = QueuedCount();
+        return item.IsInQueue ? (0, queued - 1) : (queued, Scripts.Count - 1);
     }
 
     /// <summary>Moves a card while it is dragged; <see cref="SaveProjectOrderAsync"/> stores the order when dropped.</summary>

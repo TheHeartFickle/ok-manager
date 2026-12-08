@@ -70,6 +70,7 @@ public partial class ChildSessionViewModel : ViewModelBase
 
     public void RefreshLocalization()
     {
+        OnPropertyChanged(nameof(PreviewButtonText));
         _suppressSave = true;
         try
         {
@@ -121,7 +122,11 @@ public partial class ChildSessionViewModel : ViewModelBase
     private ChildSessionConnectionState _connectionState = ChildSessionConnectionState.Disconnected;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewButtonText))]
     private bool _isPreviewVisible;
+
+    /// <summary>One button shows or hides the preview window, so it says what it will do.</summary>
+    public string PreviewButtonText => Loc.Get(IsPreviewVisible ? "Child_HidePreviewBtn" : "Child_ShowPreviewBtn");
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWindows64BitDisplay))]

@@ -26,6 +26,9 @@ public partial class ScriptsView : UserControl
     /// <summary>How long other cards take to slide aside, and the dropped card to settle.</summary>
     private static readonly TimeSpan SlideDuration = TimeSpan.FromMilliseconds(180);
 
+    /// <summary>Opacity of the cards in the other group (queued / not queued) while a card is dragged.</summary>
+    private const double OtherGroupOpacity = 0.45;
+
     private ScriptItemViewModel? _pressedItem;
     private Point _pressPoint;
     private bool _dragging;
@@ -39,6 +42,9 @@ public partial class ScriptsView : UserControl
     private sealed class DragSession
     {
         public required int From { get; init; }
+        /// <summary>First and last index the card can move to: its own group, queued or not queued.</summary>
+        public required int First { get; init; }
+        public required int Last { get; init; }
         public required Control[] Containers { get; init; }
         public required double[] Tops { get; init; }
         public required double[] Heights { get; init; }
@@ -69,6 +75,25 @@ public partial class ScriptsView : UserControl
 
     private ScriptsViewModel? Vm => DataContext as ScriptsViewModel;
 
+    /// <summary>
+    /// Uninstall / remove from a card's More menu. The menu lives in a popup, outside this view's tree,
+    /// so it calls the page command here instead of binding to it.
+    /// </summary>
+    private void OnUninstallMenuClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: ScriptItemViewModel item } && Vm is { } vm
+            && vm.UninstallProjectCommand.CanExecute(item))
+            vm.UninstallProjectCommand.Execute(item);
+    }
+
+    /// <summary>Edit a custom script, from its card's More menu (see <see cref="OnUninstallMenuClick"/>).</summary>
+    private void OnEditMenuClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: ScriptItemViewModel item } && Vm is { } vm
+            && vm.EditCustomScriptCommand.CanExecute(item))
+            vm.EditCustomScriptCommand.Execute(item);
+    }
+
     // ---- drag to reorder ----
 
     private void OnCardPressed(object? sender, PointerPressedEventArgs e)
@@ -98,7 +123,7 @@ public partial class ScriptsView : UserControl
         {
             var delta = position - _pressPoint;
             if (Math.Abs(delta.X) < DragThreshold && Math.Abs(delta.Y) < DragThreshold) return;
-            if (vm.Scripts.Count < 2 || BeginDrag(vm, item) is not { } session)
+            if (BeginDrag(vm, item) is not { } session)
             {
                 _pressedItem = null;
                 return;
@@ -121,6 +146,9 @@ public partial class ScriptsView : UserControl
         var from = vm.Scripts.IndexOf(item);
         var count = vm.Scripts.Count;
         if (from < 0) return null;
+        // Queued cards always stay in front, so a card only moves within its own group.
+        var (first, last) = vm.GetDragRange(item);
+        if (last <= first) return null;
 
         var containers = new Control[count];
         var tops = new double[count];
@@ -139,10 +167,16 @@ public partial class ScriptsView : UserControl
             // Other cards slide with an eased transition; the dragged card follows the pointer directly.
             SetOffset(container, 0);
             if (i != from) container.Transitions = SlideTransitions();
+            // Dim the other group: those cards cannot be passed.
+            if (i < first || i > last) container.Opacity = OtherGroupOpacity;
         }
 
         containers[from].ZIndex = 1;
-        return new DragSession { From = from, Target = from, Containers = containers, Tops = tops, Heights = heights };
+        return new DragSession
+        {
+            From = from, Target = from, First = first, Last = last,
+            Containers = containers, Tops = tops, Heights = heights
+        };
     }
 
     /// <summary>Moves the dragged card with the pointer and slides the cards it has passed out of the way.</summary>
@@ -151,9 +185,12 @@ public partial class ScriptsView : UserControl
         if (_session is not { } s) return;
 
         var from = s.From;
-        var last = s.Containers.Length - 1;
-        // Keep the card within the list.
-        var offset = Math.Clamp(pointerY - _pressPoint.Y, -s.Tops[from], s.Tops[last] + s.Heights[last] - s.Tops[from] - s.Heights[from]);
+        var first = s.First;
+        var last = s.Last;
+        // Keep the card within its group.
+        var offset = Math.Clamp(pointerY - _pressPoint.Y,
+            s.Tops[first] - s.Tops[from],
+            s.Tops[last] + s.Heights[last] - s.Tops[from] - s.Heights[from]);
         s.Offset = offset;
         SetOffset(s.Containers[from], offset);
 
@@ -163,7 +200,7 @@ public partial class ScriptsView : UserControl
         var top = s.Tops[from] + offset;
         var bottom = top + s.Heights[from];
         var target = from;
-        for (var i = 0; i < s.Containers.Length; i++)
+        for (var i = first; i <= last; i++)
         {
             if (i == from) continue;
             var otherMiddle = s.Tops[i] + s.Heights[i] / 2;
@@ -254,6 +291,7 @@ public partial class ScriptsView : UserControl
                 container.Transitions = null;
                 container.RenderTransform = null;
                 container.ZIndex = 0;
+                container.ClearValue(OpacityProperty);
             }
             item.IsDragging = false;
             _settling = false;

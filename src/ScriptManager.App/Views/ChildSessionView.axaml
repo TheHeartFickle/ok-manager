@@ -15,7 +15,9 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button Content="{Binding [Child_CheckEnv], Source={x:Static loc:Loc.Instance}}" Command="{Binding CheckEnvironmentCommand}" />
+                    <!-- Repair is the main action only while a check fails. -->
                     <Button Content="{Binding [Child_RepairEnv], Source={x:Static loc:Loc.Instance}}"
+                            Classes.accent="{Binding !IsEnvironmentReady}"
                             Command="{Binding RepairEnvironmentCommand}"
                             IsEnabled="{Binding IsSystemVersionSupported}" />
                 </StackPanel>
@@ -87,11 +89,8 @@
                         <Button Content="{Binding [Child_DisconnectBtn], Source={x:Static loc:Loc.Instance}}"
                                 Command="{Binding DisconnectCommand}"
                                 IsEnabled="{Binding CanDisconnect}" />
-                        <Button Content="{Binding [Child_ShowPreviewBtn], Source={x:Static loc:Loc.Instance}}"
-                                Command="{Binding ShowPreviewCommand}"
-                                IsEnabled="{Binding IsConnected}" />
-                        <Button Content="{Binding [Child_HidePreviewBtn], Source={x:Static loc:Loc.Instance}}"
-                                Command="{Binding HidePreviewCommand}"
+                        <Button Content="{Binding PreviewButtonText}"
+                                Command="{Binding TogglePreviewCommand}"
                                 IsEnabled="{Binding IsConnected}" />
                     </WrapPanel>
 
