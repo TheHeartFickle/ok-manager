@@ -26,9 +26,10 @@ Keep your daily game scripts in one place: install with one click, update automa
 | Girls' Frontline 2: Exilium | [OK-GF2](https://github.com/ok-oldking/ok-gf2) | Azur Promilia | [OK-AP](https://github.com/longer-sausage/ok-ap) |
 | BrownDust II | [OK-BD2](https://github.com/GodRaymond233/ok-bd2) | Chaos Zero Nightmare | [OK-KES](https://github.com/baoxin1100/ok-kes) |
 | Star Resonance | [OK-Star-Resonance](https://github.com/Sanheiii/ok-star-resonance) | Onmyoji | [OK-Onmyoji](https://github.com/YunLiuZ/ok-Onmyoji) |
-| Infinity Nikki | [Whimbox](https://github.com/nikkigallery/Whimbox) | Any game | [Custom script](getting-started.md#add-a-custom-script) |
+| Infinity Nikki | [Whimbox](https://github.com/nikkigallery/Whimbox) | Punishing: Gray Raven | [MAA_Punish](https://github.com/overflow65537/MAA_Punish) |
+| Any game | [Custom script](getting-started.md#add-a-custom-script) | | |
 
-Every project except M9A, NIKKEAutoScript, ALAS, AALC, BAAH, MaaEnd and Whimbox can run in a child session; for MAA, that means the Arknights PC client.
+Every project except M9A, NIKKEAutoScript, ALAS and BAAH can run in a child session; for MAA and MAA_Punish, that means their PC clients.
 
 Your script is not listed? [Add it as a custom script](getting-started.md#add-a-custom-script).
 

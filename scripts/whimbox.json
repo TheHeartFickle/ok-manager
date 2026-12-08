@@ -31,5 +31,7 @@
   "gameWindow": {
     "process": "X6Game-Win64-Shipping.exe"
   },
-  "requiresAdmin": true
+  "requiresAdmin": true,
+  "supportsChildSession": true,
+  "defaultSessionMode": "ChildSession"
 }

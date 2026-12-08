@@ -1,0 +1,48 @@
+{
+  "id": "maa-punish",
+  "name": "MAA_Punish（战双帕弥什小助手）",
+  "description": "战双帕弥什自动化工具（MaaFramework / MFW-PyQt6），支持安卓模拟器与 PC 桌面端（支持 Windows 子会话隔离）。点击启动打开图形界面配置设备与任务，队列中自动运行当前配置（可在软件设置中开启任务完成后退出）。",
+  "nameI18n": {
+    "en": "MAA_Punish (Punishing: Gray Raven)",
+    "zh-Hant": "MAA_Punish（戰雙帕彌什小助手）"
+  },
+  "descriptionI18n": {
+    "en": "Punishing: Gray Raven automation tool (MaaFramework / MFW-PyQt6), supporting Android emulators and the PC client (with Windows Child Session isolation). Start opens the GUI to configure the device and tasks; queue runs the current configuration automatically (enable exit-after-run in its settings).",
+    "zh-Hant": "戰雙帕彌什自動化工具（MaaFramework / MFW-PyQt6），支援安卓模擬器與 PC 桌面端（支援 Windows 子工作階段隔離）。點擊啟動開啟圖形介面設定裝置與任務，佇列中自動執行目前設定（可在軟體設定中開啟任務完成後退出）。"
+  },
+  "category": "游戏自动化",
+  "icon": "icons/maa-punish.png",
+  "homepageUrl": "https://github.com/overflow65537/MAA_Punish",
+  "sources": [
+    {
+      "type": "MirrorChyan",
+      "resourceId": "MAA_Punish",
+      "channel": "stable",
+      "os": "win",
+      "arch": "x86_64",
+      "packageExtension": ".zip",
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    },
+    {
+      "type": "GitHubRelease",
+      "repo": "overflow65537/MAA_Punish",
+      "assetPattern": "MPA-win-x86_64-*.zip",
+      "includePrereleases": false,
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    }
+  ],
+  "installDirectory": "installed/maa-punish",
+  "executable": "MFW.exe",
+  "arguments": "",
+  "queueArguments": "--direct-run",
+  "workingDirectory": "",
+  "outputEncoding": "utf-8",
+  "gameWindow": {
+    "process": "PGR.exe"
+  },
+  "requiresAdmin": true,
+  "supportsChildSession": true,
+  "defaultSessionMode": "MainDesktop"
+}

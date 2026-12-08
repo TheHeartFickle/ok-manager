@@ -41,5 +41,7 @@
   "gameWindow": {
     "process": "Endfield.exe"
   },
-  "requiresAdmin": true
+  "requiresAdmin": true,
+  "supportsChildSession": true,
+  "defaultSessionMode": "ChildSession"
 }
