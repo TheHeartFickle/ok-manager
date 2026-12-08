@@ -5,7 +5,6 @@ tagged version into the GitHub release notes, and OK-Manager shows it as the upd
 
 ## v0.1.31 (2026-12-08)
 - Fixed a race where launching OK-Manager again could fail to bring the running window forward: the running instance now confirms it received the request.
-- Includes the v0.1.30 changes (About page, Child Session resolution notes), whose release build failed.
 
 ## v0.1.30 (2026-12-08)
 - Added an About page with the app version and links to the website, community, GitHub source and sponsor page.
