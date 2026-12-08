@@ -3,6 +3,10 @@
 Each release has a `## vX.Y.Z (YYYY-MM-DD)` section. The release workflow copies the section of the
 tagged version into the GitHub release notes, and OK-Manager shows it as the update notes.
 
+## v0.1.31 (2026-12-08)
+- Fixed a race where launching OK-Manager again could fail to bring the running window forward: the running instance now confirms it received the request.
+- Includes the v0.1.30 changes (About page, Child Session resolution notes), whose release build failed.
+
 ## v0.1.30 (2026-12-08)
 - Added an About page with the app version and links to the website, community, GitHub source and sponsor page.
 - Child Session resolution: 1920 x 1080 is now marked as recommended, and selecting 1280 x 720 shows a warning that most games don't work at that resolution.
